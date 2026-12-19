@@ -1,7 +1,7 @@
 # .ci-scripts — pony-webframework
 
 Automation for verification without agents in the loop. Patterns
-adopted from ponylang/ponyc `.ci-scripts` (Dec 19, Albert's order):
+adopted from ponylang/ponyc `.ci-scripts` (Dec 19, Eplok's order):
 deterministic scripts decide WHAT to verify and RUN the verification;
 agents are invoked only for work that needs judgment.
 
