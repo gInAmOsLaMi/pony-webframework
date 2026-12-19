@@ -19,3 +19,8 @@ reversed-engineered/*/testbin/
 /AGENTS.md
 /SUBAGENTS.md
 /PR-8029-REPLY-DRAFT.md
+
+# Mutation/coverage/core artifacts (pony-mutate + crashing probes)
+core.*
+*.mutants.json
+*.coverage
