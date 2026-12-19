@@ -16,7 +16,10 @@ build/
 reversed-engineered/*/build*/
 reversed-engineered/*/_build_pkgs/
 reversed-engineered/*/testbin/
+github-watch/
+fleet/
 /AGENTS.md
+/CLAUDE.md
 /SUBAGENTS.md
 /PR-8029-REPLY-DRAFT.md
 
@@ -24,3 +27,4 @@ reversed-engineered/*/testbin/
 core.*
 *.mutants.json
 *.coverage
+.opencode/
