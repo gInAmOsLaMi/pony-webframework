@@ -12,7 +12,8 @@ primitive _Streaming
 type _PendingRequest is
   (http.Request val, http.Responder, Array[U8] val)
 
-actor _Connection is (http.HTTPServerActor & _ConnectionProtocol)
+actor _Connection is
+  (http.HTTPServerActor & _ConnectionProtocol & _StreamingProtocol)
   """
   Internal connection actor that handles a single HTTP connection.
 
@@ -30,6 +31,7 @@ actor _Connection is (http.HTTPServerActor & _ConnectionProtocol)
   var _has_body: Bool = false
   var _current_token: U64 = 0
   var _handler: (HandlerReceiver tag | None) = None
+  var _streaming_adapter: (StreamingProducerAdapter | None) = None
   var _handler_timer: (Timer tag | None) = None
   var _state: (_Idle | _HandlerInProgress | _Streaming) = _Idle
   var _current_request: (http.Request val | None) = None
@@ -341,6 +343,29 @@ actor _Connection is (http.HTTPServerActor & _ConnectionProtocol)
     let buf =
       _BufferedResponse._streaming_complete(status, _is_head)
     _run_after_and_send(buf)
+
+  be _handler_start_producer(
+    token: U64,
+    status: http.Status,
+    headers: (http.Headers val | None),
+    producer: StreamingProducer iso)
+  =>
+    if (_state isnt _HandlerInProgress) or (token != _current_token) then
+      return
+    end
+    _streaming_adapter =
+      StreamingProducerAdapter(consume producer, this, token)
+
+  be _handler_abort(token: U64) =>
+    if (_state isnt _Streaming) or (token != _current_token) then
+      return
+    end
+    match _streaming_adapter
+    | let adapter: StreamingProducerAdapter => adapter.dispose()
+    end
+    _streaming_adapter = None
+    _http.close()
+
 
   be _handler_timeout(token: U64) =>
     if token != _current_token then return end

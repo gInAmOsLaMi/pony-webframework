@@ -142,6 +142,36 @@ class ref RequestHandler
       _conn._handler_finish(_token)
     end
 
+  fun ref start_streaming_producer(
+    status: http.Status,
+    headers: (http.Headers val | None) = None,
+    producer: StreamingProducer iso)
+    : StreamingResult
+  =>
+    """
+    Begin a producer-driven streaming response.
+
+    Chunk 2: delegates to `self._conn._handler_start_producer(...)`, which
+    creates a `StreamingProducerAdapter` and hands the producer to it.
+    Returns `StreamingStarted` on success, `http.ChunkedNotSupported` for
+    HTTP/1.0, `BodyNotNeeded` when already responded or HEAD, or
+    `http.ConnectionClosed` when the connection is closed or closing.
+
+    This stub returns `StreamingStarted` unconditionally; the real state
+    validation lands in chunk 2.
+    """
+    StreamingStarted
+
+  fun ref abort(reason: String = "stream aborted") =>
+    """
+    Abort the active producer stream.
+
+    Chunk 2: calls `self._conn._handler_abort(_token)`, which disposes the
+    adapter (dropping the producer) and closes the connection. Partial chunks
+    already sent remain on the wire.
+    """
+    None
+
   fun box param(key: String): String ? =>
     """
     Get a route parameter by name.

@@ -20,3 +20,11 @@ trait tag _ConnectionProtocol
   be _handler_send_chunk(token: U64, data: ByteSeq)
 
   be _handler_finish(token: U64)
+
+  be _handler_start_producer(
+    token: U64,
+    status: http.Status,
+    headers: (http.Headers val | None),
+    producer: StreamingProducer iso)
+
+  be _handler_abort(token: U64)
