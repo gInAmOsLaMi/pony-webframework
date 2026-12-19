@@ -13,6 +13,7 @@ Stdlib only.
 """
 import glob
 import os
+import shutil
 import subprocess
 import sys
 
@@ -26,8 +27,16 @@ RUN_TIMEOUT = 600
 
 
 def compiler():
-    return os.environ.get('PONYC') or (
-        HOUSE_PONYC if os.access(HOUSE_PONYC, os.X_OK) else PONYUP_PONYC)
+    if os.environ.get('PONYC'):
+        return os.environ['PONYC']
+    if os.access(HOUSE_PONYC, os.X_OK):
+        return HOUSE_PONYC
+    if os.access(PONYUP_PONYC, os.X_OK):
+        return PONYUP_PONYC
+    # CI container jobs (ghcr.io/ponylang/ponyc images) ship ponyc on
+    # PATH, not in the ponyup layout. Without this the pinned CI job
+    # "fails" because it can't find a compiler that does exist.
+    return shutil.which('ponyc')
 
 
 def has_tests(pkg_dir):

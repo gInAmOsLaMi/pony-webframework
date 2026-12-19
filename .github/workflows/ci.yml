@@ -28,7 +28,7 @@ jobs:
     name: Full suite (container ponyc)
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/shared-docker-ci-standard-builder:release
+      image: ghcr.io/ponylang/ponyc:release
     steps:
       - uses: actions/checkout@v6.0.2
       - name: Show compiler version
@@ -41,18 +41,13 @@ jobs:
   test-pinned:
     name: Full suite (pinned 0.78.2 = product contract)
     runs-on: ubuntu-latest
+    container:
+      # ponylang/ponyc INSTALL_DOCKER pattern: the tagged image IS the
+      # pin — deterministic, no install step, ponyc on PATH.
+      image: ghcr.io/ponylang/ponyc:0.78.2
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: Install ponyup + pinned ponyc
-        # TODO(Eplok, verify on first run): ponyup-init URL + version pin
-        # syntax. Fallback if version pin unsupported: download the
-        # 0.78.2 release tarball from ponylang/ponyc releases directly.
-        run: |
-          sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/ponylang/ponyup/latest-release/ponyup-init.sh)"
-          echo "$HOME/.local/share/ponyup/bin" >> "$GITHUB_PATH"
-          ponyup default 0.78.2 || ponyup default release
-          ponyc --version
+      - name: Show compiler version
+        run: ponyc --version
       - name: Run full suite with pinned compiler
         run: python3 .ci-scripts/test_all.py
-        env:
-          PONYC: /home/runner/.local/share/ponyup/bin/ponyc
