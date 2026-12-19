@@ -40,5 +40,14 @@ setsid nohup "$2" --daemon >> "$LOG" 2>&1 < /dev/null &
   his lane); when a path lands, wire it here (image build job in
   release.yml or an incus profile in-repo). NOT a Cloudsmith-style
   third-party registry — hosting stays self-owned.
-- Auto-deploy to this box from CI (self-hosted runner) — local runs the
-  ritual by hand until the framework is release-grade.
+- Auto-deploy + SELF-HOSTED RUNNER — FUTURE DIRECTION (partner, Dec
+  19: "i think i can selfhost puhon"): a self-hosted GitHub Actions
+  runner, ideally inside the Incus container above. What it unlocks:
+  (1) no 2,000-min/month quota — our own compute, run as often as we
+  want; (2) CI on the real fleet toolchain (pinned 0.78.2 + house
+  compiler + blessed LLVM already on the box) instead of fresh-VM
+  approximation; (3) deploy step can run the bless-deploy ritual
+  locally (cp .new + mv, daemon relaunch) — push to main, binary
+  updates itself; (4) private by default. Wiring when the day comes:
+  `runs-on: [self-hosted, linux, pony]` labels + a runner service in
+  the container. Root/setup = partner's lane; workflow wiring = mine.
