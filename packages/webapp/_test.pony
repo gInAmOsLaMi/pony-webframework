@@ -69,6 +69,10 @@ class \nodoc\ iso _TestRunReturnsServerOrError is UnitTest
     match app.run(_NoopNotify)
     | let s: Server tag =>
       h.assert_true(true, "run() returned a Server tag")
+      // pony_test exits by runtime idle, never by env.exit on success:
+      // a live listener would keep the process alive past the summary
+      // (observed as CI TIMEOUT with all tests passed). Tear down.
+      s.dispose()
       h.complete(true)
     | let err: String =>
       h.assert_true(true, "run() returned a config error: " + err)
