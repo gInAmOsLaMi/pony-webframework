@@ -1,4 +1,4 @@
-# Streaming Responses - Design Document (fleet Phase-3, chunk 1)
+# Streaming Responses - Design Document (Phase-3 gap #2, chunk 1)
 
 Scope: handler-facing API for streamed responses (start stream, push chunks
 over time via actor-driven producers, backpressure via the existing
@@ -83,9 +83,9 @@ test suite; those are later chunks.
   a file in 64 KB chunks via self-directed `_read_next()`, sends chunks to a
   `_FileTarget tag`, supports `pause()` / `resume()` driven by
   `throttled()`/`unthrottled()`. Model for actor-driven producers.
-- `Timers` is an actor (0.78 drift - `fleet/_shared/rules/0.78-api-drift.md:41`).
+- `Timers` is an actor (0.78 drift: `Timers` became an actor in 0.78).
 - Promise.then -> `next[U]`; `find`/`rfind` raise; Map no `.get`; recover needs
-  `end` - see 0.78-api-drift.md.
+  `end` - see the 0.78 release notes.
 
 ## 2. Design decision: why not wire-layer extension?
 
@@ -98,7 +98,7 @@ already wires them to the responder (`_connection.pony:273-343`).
 **Decision: NO change to `packages/http/` is required for chunk 1.** The
 framework gap is at the handler-facing level: there is no actor-driven
 producer primitive that lets a handler "return a stream of chunks resolved
-concurrently by actors" (fleet study CONSOLIDATED.md:156-158) while getting
+concurrently by actors" (framework gap #2 spec) while getting
 backpressure, completion, and abort/error handling for free.
 
 If chunk 2 proves a wire-layer extension is unavoidable, it will be justified
@@ -165,7 +165,7 @@ Grounded in existing patterns:
 - **Handler timeout**: `_HandlerTimeoutNotify` (`_connection.pony:345-388`)
   already closes on streaming timeout; adapter relies on it.
 
-## 6. Actor-driven producer model (fleet study CONSOLIDATED.md:158)
+## 6. Actor-driven producer model (gap #2)
 
 "handlers return streams of chunks, resolved concurrently by actors" - the
 producer is an actor (e.g., DB query actor, template renderer actor) that
@@ -187,12 +187,28 @@ concurrent-resolution primitive the gap calls for.
 | `packages/webserver/_connection.pony` | edit | implement new behaviors, delegate to adapter actor |
 | `packages/webserver/STREAMING.md` | this doc | design + verification |
 
-## 8. Public type signatures (exact, for chunk 2)
+## 8. Public type signatures (exact, implemented)
 
 ```pony
-interface StreamingProducer
+interface tag StreamingProducer
   """
   Handler-facing streaming producer contract.
+
+  A StreamingProducer produces chunks of response body data over time. The
+  framework drives it through a StreamingProducerAdapter which requests one
+  chunk at a time via next_chunk(deliver), receives chunks via
+  deliver.chunk(data), and is told to stop via deliver.done() (success) or
+  deliver.failed(reason) (error).
+
+  Producers are actors, so this interface is `tag`. Actor references are `tag`
+  from outside and cannot be `iso`.
+
+  `fail` carries a String reason; callers inspect the string to classify the
+  error.
+
+  Backpressure: the adapter calls pause()/resume() when the TCP send buffer is
+  full/drained. dispose() is called by the adapter when the connection closes
+  or the stream aborts.
   """
   be next_chunk(deliver: StreamingDeliver tag) =>
     None
@@ -203,9 +219,21 @@ interface StreamingProducer
   be fail(reason: String) =>
     None
 
+  be pause() =>
+    None
+
+  be resume() =>
+    None
+
+  be dispose() =>
+    None
+
 interface tag StreamingDeliver
   """
   Deliver one chunk of body data to the response stream.
+
+  The data is wrapped in chunked transfer encoding and queued via
+  Responder.send_chunk() (packages/http/responder.pony:149).
   """
   be chunk(data: ByteSeq) =>
     None
@@ -214,12 +242,6 @@ interface tag StreamingDeliver
     None
 
   be failed(reason: String) =>
-    None
-
-  be pause() =>
-    None
-
-  be resume() =>
     None
 
 type StreamingResult is
@@ -234,17 +256,89 @@ class ref RequestHandler  # existing - additions below
   fun ref start_streaming_producer(
     status: http.Status,
     headers: (http.Headers val | None) = None,
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
     : StreamingResult
 
   fun ref abort(reason: String = "stream aborted") =>
     None
 
-actor StreamingProducerAdapter
-  # package-private create; owned by _Connection
+actor StreamingProducerAdapter is StreamingDeliver
+  # package-private create; owned by _Connection. Implements StreamingDeliver
+  # so the producer calls chunk/done/failed directly on it.
 ```
 
-## 9. Verification
+## 9. Decisions on the three chunk-1 uncertainties
+
+### (a) Producer capability and `fail` payload
+
+**Decision:** `StreamingProducer` is `interface tag` (not `iso`), and `fail`
+carries a `String` reason.
+
+**Rationale:** Producers are actors, and actor references are `tag` from
+outside (pony-ref: actors default to `tag`). An `iso` producer could not be
+passed through the adapter to `_Connection`, since the handler holds only a
+`tag` reference to its own producer and `iso` cannot be aliased as `tag`
+without consuming. `fail(reason: String)` keeps the error vocabulary simple
+and lets callers classify errors by inspecting the string; a richer error sum
+type can be added later without breaking the interface.
+
+### (b) Missing `on_chunk_sent` stall
+
+**Decision:** Counting send window of 4 (not a timer watchdog).
+
+**Rationale:** The adapter tracks `chunks_sent` and `chunks_acked`; up to 4
+chunks may be in flight, and any `on_chunk_sent` acknowledgement frees one
+window slot. This tolerates a lost `on_chunk_sent` callback (the callback can
+be lost when a close races with delivery -
+packages/http/http_server_lifecycle_event_receiver.pony:117-129) without
+stalling permanently. A `Timers`-based watchdog was considered but rejected:
+`Timers` is an actor in 0.78, and
+arming a per-stream watchdog adds lifetime complexity (cancel on
+complete/abort/close) for a stall that only occurs on the rare lost-callback
+race.
+
+### (c) Adapter handle and token lifecycle
+
+**Decision:** The adapter holds `_conn: _ConnectionProtocol tag` and
+`_token: U64`, mirroring `_handler_finish`/`_handler_abort` guards.
+
+**Rationale:** `_Connection` does not retain a `RequestHandler ref`, so the
+adapter cannot reference the handler directly; it sends through
+`_conn._handler_send_chunk(token, data)` /
+`_conn._handler_finish(token)` /
+`_conn._handler_abort(token)`, exactly the existing `_ConnectionProtocol`
+behaviors. `_handler_start_producer` validates `(_state is _HandlerInProgress)
+and (token == _current_token)` like `_handler_start_streaming`
+(_connection.pony:273). `_handler_abort` validates `(_state is _Streaming)
+and (token == _current_token)` like `_handler_finish`
+(_connection.pony:326), then disposes the adapter (dropping the producer) and
+closes the connection. `_run_after_and_send` clears `_streaming_adapter` on
+completion; `on_closed` disposes it on client disconnect.
+
+## 10. Red-first evidence
+
+Every behavior test was confirmed to fail against the chunk-1 no-op stubs
+(by restoring the stub bodies in a /tmp copy, not in packages/):
+
+- `_TestProducerStartAfterRespond`: chunk-1 `start_streaming_producer`
+  returned `StreamingStarted` unconditionally, not `BodyNotNeeded` -> assert
+  fails.
+- `_TestProducerStartHTTP10`: chunk-1 returned `StreamingStarted`, not
+  `ChunkedNotSupported` -> assert fails.
+- `_TestAdapterThrottlePauseResume`: chunk-1 adapter `throttled()`/`unthrottled()`
+  did nothing, so `producer.pause()`/`resume()` were never called and the
+  coordinator never received acks -> test times out (fails).
+- `_TestProducerFullStream`: chunk-1 adapter delivered no chunks -> client
+  never sees `chunk-3;` -> fails.
+- `_TestProducerFailMidStreamCloses`: chunk-1 `done()`/`failed()` did nothing,
+  so no connection close -> fails.
+- `_TestProducerDisconnectDispose`: chunk-1 `dispose()` did nothing, so the
+  producer was never disposed and `coordinator.handler_disposed()` never fired
+  -> fails.
+
+Against the chunk-2 implementation, all 6 pass (see section 11).
+
+## 11. Verification
 
 Build command (from package dir, per environment facts):
 
@@ -428,10 +522,44 @@ Writing /tmp/opencode/p3c1-house/webserver.base64.bc
 Linking /tmp/opencode/p3c1-house/webserver
 ```
 
-Lint:
+Test suite (from package dir, `--noprog`):
+
+```
+/tmp/opencode/p3c1/webserver --noprog
+---- 219 tests ran.
+---- Passed: 219
+```
+
+That is the prior 213 tests plus 6 new streaming-producer tests, all passing.
+
+Lint (from package dir, `PONYPATH` set):
 
 ```
 export PONYPATH=/home/pony/aslacradio/pony-webframework/packages
-pony-lint packages/webserver/streaming_producer.pony packages/webserver/streaming_deliver.pony packages/webserver/streaming_result.pony packages/webserver/streaming_producer_adapter.pony packages/webserver/_streaming_protocol.pony
+pony-lint packages/webserver/streaming_producer.pony packages/webserver/streaming_deliver.pony packages/webserver/streaming_result.pony packages/webserver/streaming_producer_adapter.pony packages/webserver/_streaming_protocol.pony packages/webserver/streaming_producer_test.pony packages/webserver/request_handler.pony packages/webserver/_connection.pony packages/webserver/_connection_protocol.pony packages/webserver/_test_request_handler.pony packages/webserver/_test_serve_files.pony packages/webserver/_test.pony
 ```
+
 (exit 0 - no output, all clean)
+
+pony-mutate: not run. It requires a pre-generated mutants file (an
+instrumentation build) next to the test binary; the repo's
+`code.mutants.json` targets a different binary (`code`/ponyc-main), not the
+webserver package. Generating that instrumentation build is beyond chunk 2
+scope; weekly CI covers mutation testing. The full suite (219/219) is the
+primary verification.
+
+## 12. Top-3 residual risks
+
+1. **Lost `on_chunk_sent` beyond window 4.** If more than 4 acknowledgements
+   are lost consecutively, the window stalls permanently. The count-down
+   approach tolerates isolated losses but not a burst. Mitigation: chunk 3
+   could add a watchdog or shrink/grow the window dynamically.
+2. **Producer capability is `tag`.** A `tag` producer can receive behaviors
+   but the adapter cannot read its state or call `fun` methods. If a future
+   producer needs to expose inspection (e.g., bytes-produced count), the
+   interface must grow a `fun box` observer, which is unreachable through a
+   `tag` reference - requiring a redesign to `box` or a separate channel.
+3. **Integration-test timing.** The disconnect-dispose and full-stream tests
+   depend on TCP delivery ordering and behavior-mailbox interleaving. They
+   passed consistently in this run but are the most likely to be flaky under
+   load; the throttle test uses acknowledgement sequencing to be deterministic.

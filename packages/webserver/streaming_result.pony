@@ -9,8 +9,6 @@ use http = "http"
 // (streaming_started.pony, body_not_needed.pony); http.ChunkedNotSupported
 // and http.ConnectionClosed come from the HTTP layer
 // (packages/http/_start_chunked_response_result.pony).
-//
-// This is a COMPILING STUB for chunk 1.
 type StreamingResult is
   (
     StreamingStarted

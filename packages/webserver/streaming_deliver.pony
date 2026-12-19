@@ -2,13 +2,14 @@ use http = "http"
 
 // Delivery handle handed to a StreamingProducer by the adapter.
 //
-// This is a COMPILING STUB for chunk 1. Bodies are None or minimal honest
-// placeholders. Real wiring lands in chunk 2.
+// The producer calls exactly one of chunk/done/failed per next_chunk request.
+// chunk delivers body data; done signals successful completion; failed
+// signals an error mid-stream. The adapter is a StreamingDeliver, so the
+// producer calls these behaviors directly on the adapter actor.
 //
 // Design decisions are grounded in:
 // packages/http/responder.pony:149 Responder.send_chunk
 // packages/webserver/_connection.pony:326 _handler_finish -> finish_response
-// packages/webserver/handler_receiver.pony:12 throttled()/unthrottled()
 // packages/webserver/STREAMING.md full design
 
 interface tag StreamingDeliver
@@ -25,10 +26,4 @@ interface tag StreamingDeliver
     None
 
   be failed(reason: String) =>
-    None
-
-  be pause() =>
-    None
-
-  be resume() =>
     None

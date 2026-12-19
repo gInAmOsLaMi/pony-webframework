@@ -104,6 +104,11 @@ actor _Connection is
       h.dispose()
       _handler = None
     end
+    // Dispose streaming adapter (which drops the producer)
+    match _streaming_adapter
+    | let a: StreamingProducerAdapter => a.dispose()
+    end
+    _streaming_adapter = None
     // Reset state
     _current_request = None
     _current_responder = None
@@ -117,10 +122,16 @@ actor _Connection is
     match _handler
     | let h: HandlerReceiver tag => h.throttled()
     end
+    match _streaming_adapter
+    | let a: StreamingProducerAdapter => a.throttled()
+    end
 
   fun ref on_unthrottled() =>
     match _handler
     | let h: HandlerReceiver tag => h.unthrottled()
+    end
+    match _streaming_adapter
+    | let a: StreamingProducerAdapter => a.unthrottled()
     end
 
   fun ref on_start_failure(reason: StartFailureReason) =>
@@ -134,6 +145,17 @@ actor _Connection is
     // fire this callback. If this ever fires, a future change has started
     // using `set_timer()` without wiring up real handling here.
     _Unreachable()
+
+  fun ref on_chunk_sent(token: http.ChunkSendToken) =>
+    """
+    Forward chunk-sent acknowledgements to the streaming producer adapter.
+
+    The adapter uses a counting window (streaming_producer_adapter.pony), so
+    any acknowledgement means one outstanding chunk was delivered.
+    """
+    match _streaming_adapter
+    | let a: StreamingProducerAdapter => a._on_chunk_sent(token)
+    end
 
   // --- Request processing ---
   fun ref _process_request(
@@ -348,24 +370,65 @@ actor _Connection is
     token: U64,
     status: http.Status,
     headers: (http.Headers val | None),
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
   =>
     if (_state isnt _HandlerInProgress) or (token != _current_token) then
       return
     end
-    _streaming_adapter =
-      StreamingProducerAdapter(consume producer, this, token)
+    match _current_responder
+    | let responder: http.Responder =>
+      match \exhaustive\ responder.start_chunked_response(status, headers)
+      | http.StreamingStarted =>
+        _state = _Streaming
+        _streaming_status = status
+        _last_handler_activity = Time.nanos()
+        _streaming_adapter =
+          StreamingProducerAdapter(producer, this, token)
+      | http.ChunkedNotSupported =>
+        // Shouldn't happen — RequestHandler checked HTTP version
+        let buf =
+          _BufferedResponse._standard(
+            http.StatusInternalServerError,
+            "Internal Server Error",
+            _is_head)
+        _run_after_and_send(buf)
+      | http.AlreadyResponded =>
+        // Shouldn't happen — token validated
+        None
+      | http.ConnectionClosed =>
+        _cancel_timer()
+        match _handler
+        | let h: HandlerReceiver tag => h.dispose()
+        end
+        _handler = None
+        _current_request = None
+        _current_responder = None
+        _current_response_interceptors = None
+        _streaming_status = None
+        _is_head = false
+        _state = _Idle
+        _pending_requests.clear()
+      end
+    end
 
   be _handler_abort(token: U64) =>
     if (_state isnt _Streaming) or (token != _current_token) then
       return
     end
     match _streaming_adapter
-    | let adapter: StreamingProducerAdapter => adapter.dispose()
+    | let a: StreamingProducerAdapter => a.dispose()
     end
     _streaming_adapter = None
     _http.close()
-
+    _cancel_timer()
+    _handler = None
+    _current_request = None
+    _current_responder = None
+    _current_response_interceptors = None
+    _streaming_status = None
+    _is_head = false
+    _state = _Idle
+    _pending_requests.clear()
 
   be _handler_timeout(token: U64) =>
     if token != _current_token then return end
@@ -431,6 +494,7 @@ actor _Connection is
     end
     _cancel_timer()
     _handler = None
+    _streaming_adapter = None
     _current_request = None
     _current_responder = None
     _current_response_interceptors = None

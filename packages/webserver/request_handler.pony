@@ -145,32 +145,47 @@ class ref RequestHandler
   fun ref start_streaming_producer(
     status: http.Status,
     headers: (http.Headers val | None) = None,
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
     : StreamingResult
   =>
     """
     Begin a producer-driven streaming response.
 
-    Chunk 2: delegates to `self._conn._handler_start_producer(...)`, which
-    creates a `StreamingProducerAdapter` and hands the producer to it.
     Returns `StreamingStarted` on success, `http.ChunkedNotSupported` for
     HTTP/1.0, `BodyNotNeeded` when already responded or HEAD, or
     `http.ConnectionClosed` when the connection is closed or closing.
 
-    This stub returns `StreamingStarted` unconditionally; the real state
-    validation lands in chunk 2.
+    After `StreamingStarted`, the producer drives the stream via
+    `StreamingDeliver.chunk/done/failed`. The adapter handles backpressure,
+    completion, and abort.
     """
+    if _responded then
+      return BodyNotNeeded
+    end
+    if _is_head then
+      _responded = true
+      _conn._handler_respond(_token, status, headers, "")
+      return BodyNotNeeded
+    end
+    if _request.version is http.HTTP10 then
+      return http.ChunkedNotSupported
+    end
+    _responded = true
+    _streaming = true
+    _conn._handler_start_producer(_token, status, headers, producer)
     StreamingStarted
 
   fun ref abort(reason: String = "stream aborted") =>
     """
     Abort the active producer stream.
 
-    Chunk 2: calls `self._conn._handler_abort(_token)`, which disposes the
-    adapter (dropping the producer) and closes the connection. Partial chunks
-    already sent remain on the wire.
+    Calls `self._conn._handler_abort(_token)`, which disposes the adapter
+    (dropping the producer) and closes the connection. Partial chunks already
+    sent remain on the wire. No-op when not streaming.
     """
-    None
+    if _streaming then
+      _conn._handler_abort(_token)
+    end
 
   fun box param(key: String): String ? =>
     """

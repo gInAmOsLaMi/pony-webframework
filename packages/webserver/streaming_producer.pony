@@ -2,8 +2,20 @@ use http = "http"
 
 // Streaming producer contract - handler-facing API for streamed responses.
 //
-// This is a COMPILING STUB for chunk 1. The docstring states the contract;
-// bodies are None or minimal honest placeholders. Real wiring lands in chunk 2.
+// A StreamingProducer produces chunks of response body data over time. The
+// framework drives it through a StreamingProducerAdapter which requests one
+// chunk at a time via next_chunk(deliver), receives chunks via
+// deliver.chunk(data), and is told to stop via deliver.done() (success) or
+// deliver.failed(reason) (error).
+//
+// StreamingProducer is `tag` because producers are actors - actor references
+// are `tag` from outside and cannot be `iso`. `iso` would prevent passing an
+// actor-produced producer to the adapter. `fail` carries a String reason;
+// callers inspect the string to classify the error.
+//
+// Backpressure: the adapter calls pause()/resume() on the producer when the
+// TCP send buffer is full/drained. dispose() is called by the adapter when
+// the connection closes or the stream aborts.
 //
 // Design decisions are grounded in:
 // packages/http/responder.pony:149 send_chunk + ChunkSendToken
@@ -15,7 +27,7 @@ use http = "http"
 // packages/webserver/handler_receiver.pony:12 throttled()/unthrottled()
 // packages/webserver/STREAMING.md full design
 
-interface StreamingProducer
+interface tag StreamingProducer
   """
   Handler-facing streaming producer contract.
 
@@ -24,6 +36,17 @@ interface StreamingProducer
   chunk at a time via next_chunk(deliver), receives chunks via
   deliver.chunk(data), and is told to stop via deliver.done() (success) or
   deliver.failed(reason) (error).
+
+  Producers are actors, so this interface is `tag`. Actor references are `tag`
+  from outside and cannot be `iso` - `iso` would prevent passing an
+  actor-produced producer to the adapter.
+
+  `fail` carries a String reason; callers inspect the string to classify the
+  error.
+
+  Backpressure: the adapter calls pause()/resume() when the TCP send buffer is
+  full/drained. dispose() is called by the adapter when the connection closes
+  or the stream aborts.
   """
   be next_chunk(deliver: StreamingDeliver tag) =>
     None
@@ -32,4 +55,13 @@ interface StreamingProducer
     None
 
   be fail(reason: String) =>
+    None
+
+  be pause() =>
+    None
+
+  be resume() =>
+    None
+
+  be dispose() =>
     None

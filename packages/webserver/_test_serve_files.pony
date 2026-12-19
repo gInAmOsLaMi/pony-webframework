@@ -1101,12 +1101,12 @@ actor \nodoc\ _BackpressureMockConnection is _ConnectionProtocol
     _path.remove()
     _h.complete(true)
 
-  // Chunk 1 streaming stub: no-op producer streaming behaviors.
+  // Chunk 2 streaming: no-op producer streaming behaviors.
   be _handler_start_producer(
     token: U64,
     status: http.Status,
     headers: (http.Headers val | None),
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
   =>
     None
 

@@ -36,12 +36,12 @@ actor \nodoc\ _MockConnection is _ConnectionProtocol
   be _handler_send_chunk(token: U64, data: ByteSeq) => None
   be _handler_finish(token: U64) => None
 
-  // Chunk 1 streaming stub: no-op producer streaming behaviors.
+  // Chunk 2 streaming: no-op producer streaming behaviors.
   be _handler_start_producer(
     token: U64,
     status: http.Status,
     headers: (http.Headers val | None),
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
   =>
     None
 
@@ -77,12 +77,12 @@ actor \nodoc\ _CountingMockConnection is _ConnectionProtocol
   be _handler_finish(token: U64) =>
     _finish_count = _finish_count + 1
 
-  // Chunk 1 streaming stub: no-op producer streaming behaviors.
+  // Chunk 2 streaming: no-op producer streaming behaviors.
   be _handler_start_producer(
     token: U64,
     status: http.Status,
     headers: (http.Headers val | None),
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
   =>
     None
 

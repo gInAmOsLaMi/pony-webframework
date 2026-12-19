@@ -12,6 +12,7 @@ actor \nodoc\ Main is TestList
     _TestHTTPDateList.tests(test)
     _TestETagList.tests(test)
     _TestRequestHandlerList.tests(test)
+    _TestStreamingProducerList.tests(test)
     _TestRequestInterceptorList.tests(test)
     _TestResponseInterceptorList.tests(test)
     _TestIntegrationList.tests(test)

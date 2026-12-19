@@ -25,6 +25,6 @@ trait tag _ConnectionProtocol
     token: U64,
     status: http.Status,
     headers: (http.Headers val | None),
-    producer: StreamingProducer iso)
+    producer: StreamingProducer tag)
 
   be _handler_abort(token: U64)
