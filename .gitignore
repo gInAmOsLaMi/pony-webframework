@@ -28,3 +28,5 @@ core.*
 *.mutants.json
 *.coverage
 .opencode/
+__pycache__/
+*.pyc

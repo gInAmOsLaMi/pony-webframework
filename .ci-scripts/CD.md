@@ -10,10 +10,9 @@ ci.yml green (pinned + container) -> tag -> release.yml green gate -> assets.
    the repo+tag. Discipline: semver tags `vX.Y.Z`, `.release-notes/`
    entry per user-facing change (fork discipline, already practiced on
    web_link/github_rest_api), CHANGELOG per release.
-2. **Tool binaries** (future: any package with Main; today's siblings
-   github-watch/pony-mcp stay their own repos): release.yml attaches
-   linux-x86-64 binaries to the GitHub Release. TODO: cross-builds
-   (aarch64) only when a real user needs them — no speculative targets.
+2. **Tool binaries** (future: any package with Main): release.yml
+   attaches linux-x86-64 binaries to the GitHub Release. LINUX ONLY
+   (standing order: "dili ta mag windows") — no other targets, ever.
 3. **Local deployment** (this box): the blessed ritual, scripted:
 
 ```bash
