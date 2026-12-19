@@ -33,7 +33,12 @@ setsid nohup "$2" --daemon >> "$LOG" 2>&1 < /dev/null &
 - Third-party package hosting (Cloudsmith or similar) — no account,
   no plan (standing order: "wala ta ana"). Distribution = git tags +
   GitHub Release assets, period.
-- Docker images (nightly-image pattern) — no consumers; revisit only
-  if that ever changes.
+- Container images — FUTURE DIRECTION (partner, Dec 19: "pangitaan ko
+  ug paagi... docker image or mas maayo siguro incus container puhon"):
+  a reproducible build/run environment as a Docker image or, preferred,
+  an Incus container. Exploration owned by the partner (root tasks are
+  his lane); when a path lands, wire it here (image build job in
+  release.yml or an incus profile in-repo). NOT a Cloudsmith-style
+  third-party registry — hosting stays self-owned.
 - Auto-deploy to this box from CI (self-hosted runner) — local runs the
   ritual by hand until the framework is release-grade.
