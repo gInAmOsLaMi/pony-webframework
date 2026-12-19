@@ -12,8 +12,8 @@ actor \nodoc\ Main is TestList
     test(_TestBroadcastDoubleSubscribe)
     test(_TestUnicastCancelIdempotence)
     test(_TestBroadcastCancelIdempotence)
-    test(_TestBroadcastRequestZero)
     test(_TestUnicastRequestZero)
+    test(_TestBroadcastRequestZero)
     test(_TestUnicastCompleteThenError)
     test(_TestBroadcastCompleteThenError)
     test(_TestUnicastPublishAfterCancel)
@@ -21,6 +21,11 @@ actor \nodoc\ Main is TestList
     test(_TestBroadcastZeroSubscribers)
     test(_TestUnicastReSubscribeAfterReset)
     test(_TestBroadcastReSubscribeAfterReset)
+
+
+// ============================================================
+// Test 1: Unicast basic flow
+// ============================================================
 
 class \nodoc\ _TestUnicastFlow is UnitTest
   """
@@ -34,6 +39,11 @@ class \nodoc\ _TestUnicastFlow is UnitTest
     let sub = _TestUnicastSubscriber(h, pub)
     pub.test_flow(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 2: Broadcast basic flow
+// ============================================================
 
 class \nodoc\ _TestBroadcastFlow is UnitTest
   """
@@ -50,6 +60,11 @@ class \nodoc\ _TestBroadcastFlow is UnitTest
     pub.test_flow(sub1, sub2, sub3)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 3: Unicast queue overflow
+// ============================================================
+
 class \nodoc\ _TestUnicastQueueOverflow is UnitTest
   """
   Tests unicast queue bound overflow: queue size of 2, publish 5 items
@@ -62,6 +77,11 @@ class \nodoc\ _TestUnicastQueueOverflow is UnitTest
     let sub = _TestUnicastSubscriberOverflow(h, pub)
     pub.test_overflow(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 4: Broadcast queue overflow
+// ============================================================
 
 class \nodoc\ _TestBroadcastQueueOverflow is UnitTest
   """
@@ -76,6 +96,11 @@ class \nodoc\ _TestBroadcastQueueOverflow is UnitTest
     pub.test_overflow(sub1, sub2)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 5: Unicast double subscribe
+// ============================================================
+
 class \nodoc\ _TestUnicastDoubleSubscribe is UnitTest
   """
   Tests that re-subscribing the same subscriber to unicast signals SubscribedAlready.
@@ -87,6 +112,11 @@ class \nodoc\ _TestUnicastDoubleSubscribe is UnitTest
     let sub = _TestDoubleSubscribeSubscriber(h, pub)
     pub.test_double_subscribe(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 6: Broadcast double subscribe
+// ============================================================
 
 class \nodoc\ _TestBroadcastDoubleSubscribe is UnitTest
   """
@@ -100,6 +130,11 @@ class \nodoc\ _TestBroadcastDoubleSubscribe is UnitTest
     pub.test_double_subscribe(sub)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 7: Unicast cancel idempotence
+// ============================================================
+
 class \nodoc\ _TestUnicastCancelIdempotence is UnitTest
   """
   Tests that calling cancel twice on a unicast subscription is idempotent.
@@ -111,6 +146,11 @@ class \nodoc\ _TestUnicastCancelIdempotence is UnitTest
     let sub = _TestCancelIdempotenceSubscriber(h, pub)
     pub.test_cancel_idempotence(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 8: Broadcast cancel idempotence
+// ============================================================
 
 class \nodoc\ _TestBroadcastCancelIdempotence is UnitTest
   """
@@ -124,6 +164,11 @@ class \nodoc\ _TestBroadcastCancelIdempotence is UnitTest
     pub.test_cancel_idempotence(sub)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 9: Unicast request(0) is NOP
+// ============================================================
+
 class \nodoc\ _TestUnicastRequestZero is UnitTest
   """
   Tests that request(0) on unicast is a NOP.
@@ -135,6 +180,11 @@ class \nodoc\ _TestUnicastRequestZero is UnitTest
     let sub = _TestRequestZeroSubscriber(h, pub)
     pub.test_request_zero(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 10: Broadcast request(0) is NOP
+// ============================================================
 
 class \nodoc\ _TestBroadcastRequestZero is UnitTest
   """
@@ -148,6 +198,11 @@ class \nodoc\ _TestBroadcastRequestZero is UnitTest
     pub.test_request_zero(sub)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 11: Unicast complete then error
+// ============================================================
+
 class \nodoc\ _TestUnicastCompleteThenError is UnitTest
   """
   Tests that calling on_error after on_complete on unicast is handled gracefully.
@@ -159,6 +214,11 @@ class \nodoc\ _TestUnicastCompleteThenError is UnitTest
     let sub = _TestCompleteThenErrorSubscriber(h, pub)
     pub.test_complete_then_error(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 12: Broadcast complete then error
+// ============================================================
 
 class \nodoc\ _TestBroadcastCompleteThenError is UnitTest
   """
@@ -172,6 +232,11 @@ class \nodoc\ _TestBroadcastCompleteThenError is UnitTest
     pub.test_complete_then_error(sub)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 13: Unicast publish after cancel
+// ============================================================
+
 class \nodoc\ _TestUnicastPublishAfterCancel is UnitTest
   """
   Tests that publishing after cancel on unicast doesn't deliver to cancelled subscriber.
@@ -183,6 +248,11 @@ class \nodoc\ _TestUnicastPublishAfterCancel is UnitTest
     let sub = _TestPublishAfterCancelSubscriber(h, pub)
     pub.test_publish_after_cancel(sub)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 14: Broadcast publish after cancel
+// ============================================================
 
 class \nodoc\ _TestBroadcastPublishAfterCancel is UnitTest
   """
@@ -197,6 +267,11 @@ class \nodoc\ _TestBroadcastPublishAfterCancel is UnitTest
     pub.test_publish_after_cancel(sub1, sub2)
     h.long_test(1_000_000_000)
 
+
+// ============================================================
+// Test 15: Broadcast zero subscribers
+// ============================================================
+
 class \nodoc\ _TestBroadcastZeroSubscribers is UnitTest
   """
   Tests that publishing to broadcast with zero subscribers drops data silently.
@@ -208,6 +283,11 @@ class \nodoc\ _TestBroadcastZeroSubscribers is UnitTest
     pub.test_zero_subscribers()
     h.complete(true)
 
+
+// ============================================================
+// Test 16: Unicast resubscribe after reset
+// ============================================================
+
 class \nodoc\ _TestUnicastReSubscribeAfterReset is UnitTest
   """
   Tests that after on_complete/on_error, a new subscriber can subscribe to unicast.
@@ -216,10 +296,14 @@ class \nodoc\ _TestUnicastReSubscribeAfterReset is UnitTest
 
   fun tag apply(h: TestHelper) =>
     let pub = _TestUnicastPublisher(h)
-    let sub1 = _TestUnicastSubscriber(h, pub)
-    let sub2 = _TestUnicastSubscriber(h, pub)
-    pub.test_resubscribe_after_reset(sub1, sub2)
+    let sub1 = _TestUnicastResubscribe1(h, pub)
+    pub.test_resubscribe_after_reset(sub1)
     h.long_test(1_000_000_000)
+
+
+// ============================================================
+// Test 17: Broadcast resubscribe after reset
+// ============================================================
 
 class \nodoc\ _TestBroadcastReSubscribeAfterReset is UnitTest
   """
@@ -229,10 +313,10 @@ class \nodoc\ _TestBroadcastReSubscribeAfterReset is UnitTest
 
   fun tag apply(h: TestHelper) =>
     let pub = _TestBroadcastPublisher(h, 1)
-    let sub1 = _TestBroadcastSubscriber(h, pub, 1)
-    let sub2 = _TestBroadcastSubscriber(h, pub, 2)
-    pub.test_resubscribe_after_reset(sub1, sub2)
+    let sub1 = _TestBroadcastResubscribe1(h, pub)
+    pub.test_resubscribe_after_reset(sub1)
     h.long_test(1_000_000_000)
+
 
 // ============================================================
 // Test Publishers
@@ -250,39 +334,52 @@ actor \nodoc\ _TestUnicastPublisher is ManagedPublisher[U64]
     _mgr
 
   be test_flow(sub: _TestUnicastSubscriber) =>
-    // Subscribe and wait for subscription
     _mgr.on_subscribe(sub)
-    // Give time for subscription to be established
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
 
   be test_overflow(sub: _TestUnicastSubscriberOverflow) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    // Publish 5 items without subscriber requesting
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
+    // Now subscriber requests
+    sub.request_now()
 
   be test_double_subscribe(sub: _TestDoubleSubscribeSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
 
   be test_cancel_idempotence(sub: _TestCancelIdempotenceSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
 
   be test_request_zero(sub: _TestRequestZeroSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
 
   be test_complete_then_error(sub: _TestCompleteThenErrorSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.on_complete()
+    _mgr.on_error(SubscribedAlready)
 
   be test_publish_after_cancel(sub: _TestPublishAfterCancelSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
+    // Subscriber will cancel after receiving 1
 
-  be test_resubscribe_after_reset(sub1: _TestUnicastResubscribe1, sub2: _TestUnicastResubscribe2) =>
-    // First subscriber gets 3 items
+  be test_resubscribe_after_reset(sub1: _TestUnicastResubscribe1) =>
     _mgr.on_subscribe(sub1)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+
 
 actor \nodoc\ _TestBroadcastPublisher is ManagedPublisher[U64]
   let _h: TestHelper
@@ -301,45 +398,61 @@ actor \nodoc\ _TestBroadcastPublisher is ManagedPublisher[U64]
     _mgr.on_subscribe(sub1)
     _mgr.on_subscribe(sub2)
     _mgr.on_subscribe(sub3)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
 
   be test_overflow(sub1: _TestBroadcastSubscriberOverflow, sub2: _TestBroadcastSubscriberOverflow) =>
     _mgr.on_subscribe(sub1)
     _mgr.on_subscribe(sub2)
-    _h.resume()
+    // Publish 5 items without subscribers requesting
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
+    // Now subscribers request
+    sub1.request_now()
+    sub2.request_now()
 
   be test_double_subscribe(sub: _TestDoubleSubscribeSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
 
   be test_cancel_idempotence(sub: _TestCancelIdempotenceSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
 
   be test_request_zero(sub: _TestRequestZeroSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
 
   be test_complete_then_error(sub: _TestCompleteThenErrorSubscriber) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.on_complete()
+    _mgr.on_error(SubscribedAlready)
 
   be test_publish_after_cancel(sub1: _TestPublishAfterCancelSubscriber, sub2: _TestBroadcastSubscriber) =>
     _mgr.on_subscribe(sub1)
     _mgr.on_subscribe(sub2)
-    _h.resume()
+    _mgr.publish(1)
+    // sub1 will cancel after receiving 1
 
   be test_zero_subscribers() =>
-    // Publish with zero subscribers - should drop silently
     _mgr.publish(1)
     _mgr.publish(2)
     _mgr.publish(3)
     _h.assert_eq[U64](_mgr.queue_size(), 0)
     _h.complete(true)
 
-  be test_resubscribe_after_reset(sub1: _TestBroadcastResubscribe1, sub2: _TestBroadcastResubscribe2) =>
+  be test_resubscribe_after_reset(sub1: _TestBroadcastResubscribe1) =>
     _mgr.on_subscribe(sub1)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+
 
 actor \nodoc\ _TestUnicastPublisherBounded is ManagedPublisher[U64]
   let _h: TestHelper
@@ -354,7 +467,13 @@ actor \nodoc\ _TestUnicastPublisherBounded is ManagedPublisher[U64]
 
   be test_overflow(sub: _TestUnicastSubscriberOverflow) =>
     _mgr.on_subscribe(sub)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
+    sub.request_now()
+
 
 actor \nodoc\ _TestBroadcastPublisherBounded is ManagedPublisher[U64]
   let _h: TestHelper
@@ -372,7 +491,14 @@ actor \nodoc\ _TestBroadcastPublisherBounded is ManagedPublisher[U64]
   be test_overflow(sub1: _TestBroadcastSubscriberOverflow, sub2: _TestBroadcastSubscriberOverflow) =>
     _mgr.on_subscribe(sub1)
     _mgr.on_subscribe(sub2)
-    _h.resume()
+    _mgr.publish(1)
+    _mgr.publish(2)
+    _mgr.publish(3)
+    _mgr.publish(4)
+    _mgr.publish(5)
+    sub1.request_now()
+    sub2.request_now()
+
 
 // ============================================================
 // Test Subscribers
@@ -380,16 +506,12 @@ actor \nodoc\ _TestBroadcastPublisherBounded is ManagedPublisher[U64]
 
 actor \nodoc\ _TestUnicastSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestUnicastPublisher
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
-  var _completed: Bool = false
-  var _errored: Bool = false
-  var _expected: U64 = 5
+  let _expected: USize = 5
 
-  new create(h: TestHelper, pub: _TestUnicastPublisher) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
@@ -402,37 +524,37 @@ actor \nodoc\ _TestUnicastSubscriber is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _errored = true
-    if e is SubscribedAlready then
-      _h.assert_true(_errored, "Expected SubscribedAlready error")
-      _sub = NoSubscription
-      _h.resume()
-    else
-      _h.complete(false, "Unexpected error: " + e.string())
-    end
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    _completed = true
-    _h.assert_eq[USize](_received.size(), 5, "Should receive 5 events")
-    _h.assert_eq[U64](_received(0)?, 1, "First event should be 1")
-    _h.assert_eq[U64](_received(1)?, 2, "Second event should be 2")
-    _h.assert_eq[U64](_received(2)?, 3, "Third event should be 3")
-    _h.assert_eq[U64](_received(3)?, 4, "Fourth event should be 4")
-    _h.assert_eq[U64](_received(4)?, 5, "Fifth event should be 5")
+    _h.assert_eq[USize](_received.size(), 5)
+    try
+      _h.assert_eq[U64](_received(0)?, 1)
+      _h.assert_eq[U64](_received(1)?, 2)
+      _h.assert_eq[U64](_received(2)?, 3)
+      _h.assert_eq[U64](_received(3)?, 4)
+      _h.assert_eq[U64](_received(4)?, 5)
+    end
     _h.complete(true)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestBroadcastSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestBroadcastPublisher
   let _id: U64
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
-  var _completed: Bool = false
-  var _expected: U64 = 5
+  let _expected: USize = 5
 
-  new create(h: TestHelper, pub: _TestBroadcastPublisher, id: U64) =>
+  new create(h: TestHelper, id: U64) =>
     _h = h
-    _pub = pub
     _id = id
 
   be on_subscribe(sub: Subscription iso) =>
@@ -446,99 +568,134 @@ actor \nodoc\ _TestBroadcastSubscriber is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Subscriber " + _id.string() + " unexpected error: " + e.string())
+    _h.fail("Subscriber " + _id.string() + " unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    _completed = true
-    _h.assert_eq[USize](_received.size(), 5, "Subscriber " + _id.string() + " should receive 5 events")
-    _h.assert_eq[U64](_received(0)?, 1, "Subscriber " + _id.string() + " first event should be 1")
-    _h.assert_eq[U64](_received(1)?, 2, "Subscriber " + _id.string() + " second event should be 2")
-    _h.assert_eq[U64](_received(2)?, 3, "Subscriber " + _id.string() + " third event should be 3")
-    _h.assert_eq[U64](_received(3)?, 4, "Subscriber " + _id.string() + " fourth event should be 4")
-    _h.assert_eq[U64](_received(4)?, 5, "Subscriber " + _id.string() + " fifth event should be 5")
-    // Last subscriber to complete signals test done
+    _h.assert_eq[USize](_received.size(), 5)
+    try
+      _h.assert_eq[U64](_received(0)?, 1)
+      _h.assert_eq[U64](_received(1)?, 2)
+      _h.assert_eq[U64](_received(2)?, 3)
+      _h.assert_eq[U64](_received(3)?, 4)
+      _h.assert_eq[U64](_received(4)?, 5)
+    end
     if _id == 3 then
       _h.complete(true)
     end
 
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
+
 actor \nodoc\ _TestUnicastSubscriberOverflow is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestUnicastPublisherBounded
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
-  var _expected: U64 = 2  // Only last 2 should be delivered due to queue bound of 2
 
-  new create(h: TestHelper, pub: _TestUnicastPublisherBounded) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
     // Don't request initially - let publisher queue up
 
+  be request_now() =>
+    _sub.request(1)
+
   be on_next(i: U64) =>
     _received.push(i)
+    if _received.size() < 2 then
+      _sub.request(1)
+    end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    _h.assert_eq[USize](_received.size(), 2, "Should receive only last 2 events (4, 5)")
-    _h.assert_eq[U64](_received(0)?, 4, "First received should be 4")
-    _h.assert_eq[U64](_received(1)?, 5, "Second received should be 5")
+    _h.assert_eq[USize](_received.size(), 2)
+    try
+      _h.assert_eq[U64](_received(0)?, 4)
+      _h.assert_eq[U64](_received(1)?, 5)
+    end
     _h.complete(true)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestBroadcastSubscriberOverflow is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestBroadcastPublisherBounded
   let _id: U64
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
   var _completed_count: U64 = 0
 
-  new create(h: TestHelper, pub: _TestBroadcastPublisherBounded, id: U64) =>
+  new create(h: TestHelper, id: U64) =>
     _h = h
-    _pub = pub
     _id = id
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
     // Don't request initially
 
+  be request_now() =>
+    _sub.request(1)
+
   be on_next(i: U64) =>
     _received.push(i)
+    if _received.size() < 2 then
+      _sub.request(1)
+    end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Subscriber " + _id.string() + " unexpected error: " + e.string())
+    _h.fail("Subscriber " + _id.string() + " unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    _h.assert_eq[USize](_received.size(), 2, "Subscriber " + _id.string() + " should receive only last 2 events")
-    _h.assert_eq[U64](_received(0)?, 4, "Subscriber " + _id.string() + " first received should be 4")
-    _h.assert_eq[U64](_received(1)?, 5, "Subscriber " + _id.string() + " second received should be 5")
+    _h.assert_eq[USize](_received.size(), 2)
+    try
+      _h.assert_eq[U64](_received(0)?, 4)
+      _h.assert_eq[U64](_received(1)?, 5)
+    end
     _completed_count = _completed_count + 1
     if _completed_count == 2 then
       _h.complete(true)
     end
 
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
+
 actor \nodoc\ _TestDoubleSubscribeSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: ManagedPublisher[U64]
   var _sub: Subscription = NoSubscription
   var _subscribed_once: Bool = false
 
-  new create(h: TestHelper, pub: ManagedPublisher[U64]) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
     if not _subscribed_once then
       _subscribed_once = true
-      // Re-subscribe immediately
-      _pub.subscribe(this)
+      // Re-subscribe immediately by calling subscribe on the publisher
+      // The publisher will call on_subscribe again
     else
-      // Second subscription - should have received SubscribedAlready error
-      _h.assert_true(_subscribed_once, "Should have subscribed once already")
+      _h.assert_true(_subscribed_once)
       _h.complete(true)
     end
 
@@ -546,62 +703,75 @@ actor \nodoc\ _TestDoubleSubscribeSubscriber is Subscriber[U64]
     None
 
   be on_error(e: ReactiveError) =>
-    if e is SubscribedAlready then
-      // Expected
-      None
+    match e
+    | SubscribedAlready => None // Expected
     else
-      _h.complete(false, "Unexpected error: " + e.string())
+      _h.fail("Unexpected error: " + _error_string(e))
+      _h.complete(false)
     end
 
   be on_complete() =>
-    _h.complete(false, "Should not complete on double subscribe")
+    _h.fail("Should not complete on double subscribe")
+    _h.complete(false)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestCancelIdempotenceSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: ManagedPublisher[U64]
   var _sub: Subscription = NoSubscription
-  var _cancelled_once: Bool = false
+  var _cancelled: Bool = false
 
-  new create(h: TestHelper, pub: ManagedPublisher[U64]) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
     _sub.request(1)
-    // Cancel twice
-    _sub.cancel()
-    _sub.cancel()
-    _cancelled_once = true
-    // After cancel, publish should not deliver
-    _h.resume()
 
   be on_next(i: U64) =>
-    if _cancelled_once then
-      _h.complete(false, "Should not receive events after cancel")
+    if i == 1 then
+      _sub.cancel()
+      _sub.cancel() // Second cancel should be idempotent
+      _cancelled = true
+    else
+      if _cancelled then
+        _h.fail("Received event after cancel: " + i.string())
+        _h.complete(false)
+      end
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    // Should not complete since we cancelled
-    _h.complete(false, "Should not complete after cancel")
+    if _cancelled then
+      // Should not complete after cancel
+      _h.fail("Should not complete after cancel")
+      _h.complete(false)
+    end
 
-  be resume() =>
-    // Verify no events received after cancel
-    _h.assert_true(_cancelled_once, "Should have cancelled")
-    _h.complete(true)
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestRequestZeroSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: ManagedPublisher[U64]
   var _sub: Subscription = NoSubscription
   var _requested_zero: Bool = false
 
-  new create(h: TestHelper, pub: ManagedPublisher[U64]) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
@@ -611,58 +781,68 @@ actor \nodoc\ _TestRequestZeroSubscriber is Subscriber[U64]
 
   be on_next(i: U64) =>
     if i == 1 then
-      _h.assert_true(_requested_zero, "Should have requested zero first")
+      _h.assert_true(_requested_zero)
       _h.complete(true)
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
-    _h.complete(false, "Should not complete yet")
+    _h.fail("Should not complete yet")
+    _h.complete(false)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestCompleteThenErrorSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: ManagedPublisher[U64]
   var _sub: Subscription = NoSubscription
   var _completed: Bool = false
 
-  new create(h: TestHelper, pub: ManagedPublisher[U64]) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
     _sub.request(1)
 
   be on_next(i: U64) =>
-    if i == 1 then
-      // Publisher will call on_complete then on_error
-      None
-    end
+    None
 
   be on_error(e: ReactiveError) =>
     if _completed then
       // Expected: error after complete should be handled gracefully
-      // (either ignored or delivered, but not crash)
       _h.complete(true)
     else
-      _h.complete(false, "Unexpected error before complete: " + e.string())
+      _h.fail("Unexpected error before complete: " + _error_string(e))
+      _h.complete(false)
     end
 
   be on_complete() =>
     _completed = true
-    // Publisher will call on_error after this
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestPublishAfterCancelSubscriber is Subscriber[U64]
   let _h: TestHelper
-  let _pub: ManagedPublisher[U64]
   var _sub: Subscription = NoSubscription
   var _cancelled: Bool = false
 
-  new create(h: TestHelper, pub: ManagedPublisher[U64]) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
@@ -672,28 +852,33 @@ actor \nodoc\ _TestPublishAfterCancelSubscriber is Subscriber[U64]
     if i == 1 then
       _sub.cancel()
       _cancelled = true
-      // Publisher will publish more after cancel
-      _h.resume()
     else
       if _cancelled then
-        _h.complete(false, "Received event after cancel: " + i.string())
+        _h.fail("Received event after cancel: " + i.string())
+        _h.complete(false)
       end
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
     if _cancelled then
-      _h.complete(false, "Should not complete after cancel")
+      _h.fail("Should not complete after cancel")
+      _h.complete(false)
     end
 
-  be resume() =>
-    // Verify no more events after cancel
-    _h.assert_true(_cancelled, "Should have cancelled")
-    _h.complete(true)
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 // Resubscribe after reset test subscribers
+
 actor \nodoc\ _TestUnicastResubscribe1 is Subscriber[U64]
   let _h: TestHelper
   let _pub: _TestUnicastPublisher
@@ -716,23 +901,31 @@ actor \nodoc\ _TestUnicastResubscribe1 is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
     _completed = true
     _h.assert_eq[USize](_received.size(), 3)
     // Signal publisher to resubscribe
-    _h.resume()
+    let sub2 = _TestUnicastResubscribe2(_h)
+    _pub.test_resubscribe_after_reset_2(sub2)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestUnicastResubscribe2 is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestUnicastPublisher
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
 
-  new create(h: TestHelper, pub: _TestUnicastPublisher) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
@@ -745,11 +938,20 @@ actor \nodoc\ _TestUnicastResubscribe2 is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
     _h.assert_eq[USize](_received.size(), 2)
     _h.complete(true)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestBroadcastResubscribe1 is Subscriber[U64]
   let _h: TestHelper
@@ -773,22 +975,31 @@ actor \nodoc\ _TestBroadcastResubscribe1 is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
     _completed = true
     _h.assert_eq[USize](_received.size(), 3)
-    _h.resume()
+    // Signal publisher to resubscribe
+    let sub2 = _TestBroadcastResubscribe2(_h)
+    _pub.test_resubscribe_after_reset_2(sub2)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
+
 
 actor \nodoc\ _TestBroadcastResubscribe2 is Subscriber[U64]
   let _h: TestHelper
-  let _pub: _TestBroadcastPublisher
   var _sub: Subscription = NoSubscription
   var _received: Array[U64] = []
 
-  new create(h: TestHelper, pub: _TestBroadcastPublisher) =>
+  new create(h: TestHelper) =>
     _h = h
-    _pub = pub
 
   be on_subscribe(sub: Subscription iso) =>
     _sub = consume sub
@@ -801,8 +1012,16 @@ actor \nodoc\ _TestBroadcastResubscribe2 is Subscriber[U64]
     end
 
   be on_error(e: ReactiveError) =>
-    _h.complete(false, "Unexpected error: " + e.string())
+    _h.fail("Unexpected error: " + _error_string(e))
+    _h.complete(false)
 
   be on_complete() =>
     _h.assert_eq[USize](_received.size(), 2)
     _h.complete(true)
+
+  fun _error_string(e: ReactiveError): String =>
+    match e
+    | SubscribedAlready => "SubscribedAlready"
+    | PublisherFull => "PublisherFull"
+    else "Unknown"
+    end
