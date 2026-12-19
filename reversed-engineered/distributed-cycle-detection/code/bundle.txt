@@ -1,6 +1,0 @@
-types.pony
-messages.pony
-dedup.pony
-actor_state.pony
-protocol.pony
-main.pony

@@ -1,1 +1,0 @@
-Quick-Start README Example Does Not Compile (Missing PubSub Argument)
