@@ -1,0 +1,13 @@
+{
+  "packages": [
+    "hobby"
+  ],
+  "info": {
+    "description": "Reverse-engineered HTTP web framework for Pony - bug-reduction focused",
+    "homepage": "https://github.com/ponylang/hobby",
+    "license": "BSD-2-Clause",
+    "version": "0.1.0",
+    "name": "hobby"
+  },
+  "deps": []
+}

@@ -1,0 +1,1 @@
+ParseLinkHeader accepts raw control characters (CR/LF) in URI references and quoted strings

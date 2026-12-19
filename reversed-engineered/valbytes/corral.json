@@ -1,0 +1,13 @@
+{
+  "packages": [
+    "code"
+  ],
+  "info": {
+    "description": "Reverse-engineered valbytes: Dealing with multiple concatenated byte-arrays as if it were a single byte-array",
+    "homepage": "https://github.com/ponylang/valbytes",
+    "license": "BSD-2-Clause",
+    "version": "0.0.1",
+    "name": "valbytes"
+  },
+  "deps": []
+}

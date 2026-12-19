@@ -1,0 +1,58 @@
+=== Template (no escaping) ===
+Hello Alice! You have 5 messages.
+
+=== Loop ===
+Items: apple banana cherry 
+
+=== If/Else ===
+Logged in: Welcome back, Bob!
+Not logged in: Please log in.
+
+=== IfNot ===
+No name: Anonymous
+With name: Charlie
+
+=== Filters ===
+HELLO WORLD | hello world | Hello World
+
+=== Filter with args ===
+Guest | bar bar bar
+
+=== Pipe chain ===
+With value: ALICE
+Without value: ANON
+
+=== String literal pipe source ===
+HELLO WORLD
+
+=== Nested property ===
+User: Diana, Email: diana@example.com
+
+=== Include ===
+Before include. Hello Eve from partial! After include.
+
+=== Template Inheritance ===
+<html>
+<head><title>My Page</title></head>
+<body><h1>My Page</h1><p>Welcome to my page!</p></body>
+</html>
+
+=== HTMLTemplate (auto-escaping) ===
+<h1>Hello &amp; welcome</h1>
+<p>&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;</p>
+<a href="https://example.com/?q=a&amp;b=c">Click &lt;here&gt;</a>
+
+=== HTMLTemplate (unescaped) ===
+<h1>Page Title</h1>
+<p><em>This is <b>safe</b> HTML</em></p>
+<a href="https://example.com">Home</a>
+
+=== render_split ===
+Statics: Prefix  |  Middle  |  Suffix | 
+Dynamics: A | B | 
+Reconstructed: Prefix A Middle B Suffix
+
+=== render_to (custom sink) ===
+Sink received: LITERAL:Start  | DYNAMIC:MIDDLE | LITERAL: End | 
+
+=== All demos completed ===

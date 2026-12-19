@@ -1,0 +1,18 @@
+# Build artifacts
+build/
+*.bc
+*.o
+*.so
+
+# Editor / OS
+*.swp
+.DS_Store
+*~
+
+# Pony debug artifacts
+*.dSYM/
+/build/
+/code
+reversed-engineered/*/build*/
+reversed-engineered/*/_build_pkgs/
+reversed-engineered/*/testbin/

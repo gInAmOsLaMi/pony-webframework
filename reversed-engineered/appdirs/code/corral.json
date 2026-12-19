@@ -1,0 +1,14 @@
+{
+  "packages": [
+    "appdirs"
+  ],
+  "deps": [],
+  "info": {
+    "description": "Platform-specific user directory detection for Pony applications",
+    "homepage": "https://github.com/ponylang/appdirs",
+    "license": "BSD-2-Clause",
+    "documentation_url": "https://ponylang.github.io/appdirs/",
+    "version": "0.1.0",
+    "name": "appdirs"
+  }
+}

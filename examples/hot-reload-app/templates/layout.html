@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1e1e2e; color: #cdd6f4;
+         max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { color: #f5c2e7; }
+  .hint { color: #a6adc8; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+{{ body }}
+<script>
+function poll(){fetch('/__reload').then(function(r){return r.text()}).then(function(t){
+if(t==='1'){location.reload()}else{setTimeout(poll,1000)}}).catch(function(){setTimeout(poll,2000)});}
+poll();
+</script>
+</body>
+</html>
