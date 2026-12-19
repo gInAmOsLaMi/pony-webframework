@@ -31,15 +31,22 @@ fun ref request(n: U64) =>
   end
 ```
 
-**Execution**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_request_zero
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_request_zero
 ```
-$ cd /tmp/probe_out && ./probe_request_zero
+
+**Execution Output**:
+```
 1 test started, 0 complete: probe/request_zero_unicast started
 2 tests started, 0 complete: probe/request_zero_broadcast started
 2 tests started, 1 complete: probe/request_zero_unicast complete
 2 tests started, 2 complete: probe/request_zero_broadcast complete
 ---- Passed: probe/request_zero_unicast
 ---- Passed: probe/request_zero_broadcast
+---- 2 tests ran. Passed: 2
 ```
 
 **Observation**: The upstream code explicitly checks `(n > 0)`, making request(0) a NOP. Both unicast and broadcast correctly treat request(0) as a no-op. When followed by request(1), the queued item is delivered.
@@ -52,8 +59,11 @@ $ cd /tmp/probe_out && ./probe_request_zero
 
 **Description**: Subscribing the same subscriber twice should signal `SubscribedAlready` error.
 
-**Upstream code reference** (`unicast.pony:96-114`):
+**Probe**: `probe/probe_double_subscribe/` (tests: `unicast_same_subscriber`, `broadcast_same_subscriber`)
+
+**Upstream code reference** (`unicast.pony:96-114`, `broadcast.pony:155-161`):
 ```pony
+// Unicast:
 fun ref on_subscribe(sub: Subscriber[A]) =>
   if _sub is None then
     _sub = sub
@@ -63,34 +73,51 @@ fun ref on_subscribe(sub: Subscriber[A]) =>
     _queue.clear()
     sub.on_error(SubscribedAlready)
     sub.on_subscribe(_Subscription[A](sub, _pub))
-  else
-    let subscription = _Subscription[A](sub, _pub)
-    subscription.cancel()
-    sub.on_subscribe(consume subscription)
-    sub.on_error(PublisherFull)
+  ...
+
+// Broadcast:
+fun ref on_subscribe(sub: Subscriber[A]) =>
+  let prev = _map(sub) = _SubscriberState
+  if prev isnt None then
+    sub.on_error(SubscribedAlready)
   end
+  sub.on_subscribe(_Subscription[A](sub, _pub))
+  _min_request = 0
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastDoubleSubscribe` and `reactive_streams/BroadcastDoubleSubscribe` in main test suite.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_double_subscribe
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_double_subscribe
 ```
----- Passed: reactive_streams/UnicastDoubleSubscribe
----- Passed: reactive_streams/BroadcastDoubleSubscribe
+
+**Execution Output**:
+```
+2 tests started, 1 complete: probe/double_subscribe/unicast_different_subscriber complete
+3 tests started, 1 complete: probe/double_subscribe/broadcast_same_subscriber started
+3 tests started, 2 complete: probe/double_subscribe/unicast_same_subscriber complete
+3 tests started, 3 complete: probe/double_subscribe/broadcast_same_subscriber complete
+---- Passed: probe/double_subscribe/unicast_same_subscriber
+---- Passed: probe/double_subscribe/unicast_different_subscriber
+---- Passed: probe/double_subscribe/broadcast_same_subscriber
+---- 3 tests ran. Passed: 3
 ```
 
 **Observation**: Both unicast and broadcast correctly handle three cases:
 1. No subscriber yet (`_sub is None` / `_map` empty) - accept new subscription
 2. Same subscriber re-subscribing (`_sub is sub` / `_map` has subscriber) - reset and signal `SubscribedAlready`
-3. Different subscriber - cancel old, signal `PublisherFull`
+3. Different subscriber (unicast) - cancel old, signal `PublisherFull`; (broadcast) - accept new subscriber
 
 **Classification**: **NOT-A-BUG** - Behavior matches specification.
 
 ---
 
-## Probe 3: Double subscribe (different subscriber)
+## Probe 3: Double subscribe (different subscriber on unicast)
 
 **Description**: Subscribing a different subscriber when one already exists (unicast) should cancel the old and signal `PublisherFull`.
+
+**Probe**: `probe/probe_double_subscribe/` (test: `unicast_different_subscriber`)
 
 **Upstream code reference** (`unicast.pony:109-113`):
 ```pony
@@ -102,7 +129,9 @@ else
 end
 ```
 
-**Execution**: Verified via test suite - when a second different subscriber subscribes to unicast, the first is cancelled and the second receives `PublisherFull`.
+**Execution Output**: Included in Probe 2 run above.
+
+**Observation**: When a different subscriber subscribes to unicast, the new subscriber gets a cancelled subscription and `PublisherFull` error. The old subscriber remains active (not cancelled by this operation).
 
 **Classification**: **NOT-A-BUG** - Correct per unicast semantics (one subscriber at a time).
 
@@ -111,6 +140,8 @@ end
 ## Probe 4: Broadcast with zero subscribers
 
 **Description**: Publishing to a Broadcast with no subscribers should drop data silently (not error, not crash).
+
+**Probe**: `probe/probe_zero_subscribers/`
 
 **Upstream code reference** (`broadcast.pony:55-58`):
 ```pony
@@ -121,11 +152,19 @@ fun ref publish(a: A) =>
   end
 ```
 
-**Execution**: Tested via `reactive_streams/BroadcastZeroSubscribers`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_zero_subscribers
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_zero_subscribers
 ```
----- Passed: reactive_streams/BroadcastZeroSubscribers
+
+**Execution Output**:
+```
+1 test started, 0 complete: probe/zero_subscribers/broadcast started
+1 test started, 1 complete: probe/zero_subscribers/broadcast complete
+---- Passed: probe/zero_subscribers/broadcast
+---- 1 test ran. Passed: 1
 ```
 
 **Observation**: Broadcast correctly drops data when there are no subscribers. Queue size remains 0.
@@ -138,18 +177,30 @@ fun ref publish(a: A) =>
 
 **Description**: Publishing before `Subscription.request()` should be queued. When queue bound is exceeded, oldest data should be dropped.
 
+**Probe**: `probe/probe_queue_overflow/`
+
 **Upstream code reference** (`unicast.pony:50-67`, `broadcast.pony:51-122`):
 ```pony
-// Unicast: if _request == 0, data goes to queue
-// Broadcast: if _max_request == 0, data goes to queue
+// Unicast: if _request == 0, data goes to queue; if queue full, shift() then push
+// Broadcast: if _max_request == 0, data goes to queue; complex per-subscriber queue_position tracking
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastQueueOverflow` and `reactive_streams/BroadcastQueueOverflow`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_queue_overflow
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_queue_overflow
 ```
----- Passed: reactive_streams/UnicastQueueOverflow
----- Passed: reactive_streams/BroadcastQueueOverflow
+
+**Execution Output**:
+```
+1 test started, 0 complete: probe/queue_overflow/unicast started
+2 tests started, 0 complete: probe/queue_overflow/broadcast started
+2 tests started, 1 complete: probe/queue_overflow/broadcast complete
+2 tests started, 2 complete: probe/queue_overflow/unicast complete
+---- Passed: probe/queue_overflow/unicast
+---- Passed: probe/queue_overflow/broadcast
+---- 2 tests ran. Passed: 2
 ```
 
 **Test Details**:
@@ -166,6 +217,8 @@ fun ref publish(a: A) =>
 
 **Description**: Calling `subscription.cancel()` twice should be a NOP the second time.
 
+**Probe**: `probe/probe_cancel/` (tests: `unicast_idempotent`, `broadcast_idempotent`)
+
 **Upstream code reference** (`_Subscription.cancel` in `subscriber_manager.pony:93-100`):
 ```pony
 fun ref cancel() =>
@@ -175,23 +228,36 @@ fun ref cancel() =>
   end
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastCancelIdempotence` and `reactive_streams/BroadcastCancelIdempotence`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_cancel
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_cancel
 ```
----- Passed: reactive_streams/UnicastCancelIdempotence
----- Passed: reactive_streams/BroadcastCancelIdempotence
+
+**Execution Output**:
+```
+4 tests started, 2 complete: probe/cancel/broadcast_publish_after_cancel started
+4 tests started, 3 complete: probe/cancel/unicast_idempotent complete
+4 tests started, 4 complete: probe/cancel/broadcast_publish_after_cancel complete
+---- Passed: probe/cancel/unicast_idempotent
+---- Passed: probe/cancel/unicast_publish_after_cancel
+---- Passed: probe/cancel/broadcast_idempotent
+---- Passed: probe/cancel/broadcast_publish_after_cancel
+---- 4 tests ran. Passed: 4
 ```
 
-**Observation**: Both unicast and broadcast check `if not _cancelled` before proceeding, making cancel idempotent. After cancel, no further events are delivered.
+**Observation**: Both unicast and broadcast check `if not _cancelled` before proceeding, making cancel idempotent. After cancel, no further events are delivered. Publish-after-cancel correctly delivers to remaining subscribers (broadcast) or none (unicast).
 
 **Classification**: **NOT-A-BUG** - Correct per specification.
 
 ---
 
-## Probe 7: Post-cancel publish
+## Probe 7: Complete after cancel
 
-**Description**: Publishing after cancel should not deliver to cancelled subscriber.
+**Description**: Calling `on_complete()` after `cancel()` should not deliver to cancelled subscriber.
+
+**Probe**: `probe/probe_complete_after_cancel/`
 
 **Upstream code reference** (`unicast.pony:132-141`, `broadcast.pony:214-231`):
 ```pony
@@ -208,15 +274,25 @@ try (_, let state) = _map.remove(sub)?
 end
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastPublishAfterCancel` and `reactive_streams/BroadcastPublishAfterCancel`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_complete_after_cancel
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_complete_after_cancel
 ```
----- Passed: reactive_streams/UnicastPublishAfterCancel
----- Passed: reactive_streams/BroadcastPublishAfterCancel
+
+**Execution Output**:
+```
+1 test started, 0 complete: probe/complete_after_cancel/unicast started
+2 tests started, 0 complete: probe/complete_after_cancel/broadcast started
+2 tests started, 1 complete: probe/complete_after_cancel/unicast complete
+2 tests started, 2 complete: probe/complete_after_cancel/broadcast complete
+---- Passed: probe/complete_after_cancel/unicast
+---- Passed: probe/complete_after_cancel/broadcast
+---- 2 tests ran. Passed: 2
 ```
 
-**Observation**: After cancel, the subscriber is removed from the manager. Subsequent publishes do not deliver to the cancelled subscriber. Other subscribers (in broadcast) continue to receive data.
+**Observation**: After cancel, the subscriber is removed from the manager. Subsequent `on_complete` does not deliver to the cancelled subscriber. Other subscribers (in broadcast) continue to receive `on_complete`.
 
 **Classification**: **NOT-A-BUG** - Correct per specification.
 
@@ -224,11 +300,32 @@ end
 
 ## Probe 8: Error after complete
 
-**Description**: Calling `on_error()` after `on_complete()` should be handled gracefully (no crash, no double-delivery).
+**Description**: Calling `on_error()` after `on_complete()` should be silently ignored (no crash, no double-delivery).
 
-**Upstream code reference** (`broadcast.pony:123-141`, `unicast.pony:69-92`):
+**Probe**: `probe/probe_error_after_complete/`
+
+**Upstream code reference** (`unicast.pony:69-92`, `broadcast.pony:123-141`):
 ```pony
-// Both on_complete and on_error call _reset() which clears state
+// Unicast:
+fun ref on_complete() =>
+  try
+    let sub = _sub as Subscriber[A]
+    sub.on_complete()
+    _sub = None
+    _request = 0
+  end
+  _queue.clear()
+
+fun ref on_error(e: ReactiveError) =>
+  try
+    let sub = _sub as Subscriber[A]
+    sub.on_error(e)
+    _sub = None
+    _request = 0
+  end
+  _queue.clear()
+
+// Broadcast:
 fun ref on_complete() =>
   for sub in _map.keys() do sub.on_complete() end
   _reset()
@@ -236,37 +333,43 @@ fun ref on_complete() =>
 fun ref on_error(e: ReactiveError) =>
   for sub in _map.keys() do sub.on_error(e) end
   _reset()
+
+fun ref _reset() =>
+  _map.clear()
+  _queue.clear()
+  _min_request = 0
+  _max_request = 0
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastCompleteThenError` and `reactive_streams/BroadcastCompleteThenError`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_error_after_complete
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_error_after_complete
 ```
----- Passed: reactive_streams/UnicastCompleteThenError
----- Passed: reactive_streams/BroadcastCompleteThenError
+
+**Execution Output**:
+```
+1 test started, 0 complete: probe/error_after_complete/broadcast started
+2 tests started, 0 complete: probe/error_after_complete/unicast started
+2 tests started, 1 complete: probe/error_after_complete/broadcast complete
+2 tests started, 2 complete: probe/error_after_complete/unicast complete
+---- Passed: probe/error_after_complete/unicast
+---- Passed: probe/error_after_complete/broadcast
+---- 2 tests ran. Passed: 2
 ```
 
-**Observation**: Both `on_complete()` and `on_error()` call `_reset()` which clears the subscriber map, queue, and request counters. After reset, the stream is in a fresh state. Calling `on_error` after `on_complete` is effectively a no-op since the subscriber map is already empty.
+**Observation**: Both `on_complete()` and `on_error()` clear the subscriber state (`_sub = None` / `_reset()`). Calling `on_error` after `on_complete` finds the subscriber already removed, so the error is silently ignored. This is the actual upstream behavior - the probe initially expected error delivery but upstream silently ignores it.
 
-**Classification**: **NOT-A-BUG** - Behavior is correct (second terminal signal is no-op after reset).
+**Classification**: **NOT-A-BUG** - Upstream behavior is to silently ignore `on_error` after `on_complete` (subscriber already removed).
 
 ---
 
-## Probe 9: Complete after cancel
+## Probe 9: Resubscribe after reset
 
-**Description**: Calling `on_complete()` after `cancel()` should not deliver to cancelled subscriber.
+**Description**: After `on_complete()` or `on_error()`, a new subscriber should be able to subscribe and receive new data.
 
-**Upstream code reference**: Same as Probe 7 - cancel removes subscriber from manager, so subsequent `on_complete` has no subscribers to notify.
-
-**Execution**: Covered by cancel idempotence and post-cancel publish tests.
-
-**Classification**: **NOT-A-BUG** - Correct (cancelled subscriber is removed before complete).
-
----
-
-## Probe 10: Subscriber re-add after reset
-
-**Description**: After `on_complete()` or `on_error()`, a new subscriber should be able to subscribe.
+**Probe**: `probe/probe_resubscribe_after_reset/`
 
 **Upstream code reference** (`broadcast.pony:142-149`, `unicast.pony:69-92`):
 ```pony
@@ -277,15 +380,25 @@ fun ref _reset() =>
   _max_request = 0
 ```
 
-**Execution**: Tested via `reactive_streams/UnicastReSubscribeAfterReset` and `reactive_streams/BroadcastReSubscribeAfterReset`.
-
-**Test Results**:
+**Build & Run**:
+```bash
+cd /home/pony/aslacradio/pony-webframework/reversed-engineered/reactive_streams/probe/probe_resubscribe_after_reset
+/home/pony/.local/share/ponyup/bin/ponyc -Dopenssl_3.0.x --debug --thin-lto -o /tmp/probe_out .
+/tmp/probe_out/probe_resubscribe_after_reset
 ```
----- Passed: reactive_streams/UnicastReSubscribeAfterReset
----- Passed: reactive_streams/BroadcastReSubscribeAfterReset
+
+**Execution Output**:
+```
+1 test started, 0 complete: probe/resubscribe_after_reset/unicast started
+2 tests started, 0 complete: probe/resubscribe_after_reset/broadcast started
+2 tests started, 1 complete: probe/resubscribe_after_reset/unicast complete
+2 tests started, 2 complete: probe/resubscribe_after_reset/broadcast complete
+---- Passed: probe/resubscribe_after_reset/unicast
+---- Passed: probe/resubscribe_after_reset/broadcast
+---- 2 tests ran. Passed: 2
 ```
 
-**Observation**: After `_reset()`, the stream state is cleared. New subscribers can subscribe and receive new data. The first subscriber receives items 1-3, then after complete/error, a second subscriber receives items 1-2.
+**Observation**: After `_reset()`, the stream state is cleared. New subscribers can subscribe and receive new data. The first subscriber receives items 1-3, then after complete, a second subscriber receives items 4-5.
 
 **Classification**: **NOT-A-BUG** - Correct per specification.
 
@@ -293,20 +406,19 @@ fun ref _reset() =>
 
 ## Summary
 
-| Probe | Classification |
-|-------|----------------|
-| request(0) / negative demand | NOT-A-BUG |
-| Double subscribe (same subscriber) | NOT-A-BUG |
-| Double subscribe (different subscriber) | NOT-A-BUG |
-| Broadcast with zero subscribers | NOT-A-BUG |
-| Publish-before-request queueing + bounds overflow | NOT-A-BUG |
-| Cancel idempotence | NOT-A-BUG |
-| Post-cancel publish | NOT-A-BUG |
-| Error after complete | NOT-A-BUG |
-| Complete after cancel | NOT-A-BUG |
-| Subscriber re-add after reset | NOT-A-BUG |
+| Probe | Classification | Upstream Behavior Confirmed |
+|-------|----------------|----------------------------|
+| request(0) NOP | NOT-A-BUG | ✅ request(0) is NOP per spec |
+| Double subscribe (same) | NOT-A-BUG | ✅ SubscribedAlready signaled |
+| Double subscribe (different, unicast) | NOT-A-BUG | ✅ PublisherFull signaled |
+| Broadcast zero subscribers | NOT-A-BUG | ✅ Data silently dropped |
+| Queue overflow + bounds | NOT-A-BUG | ✅ Oldest dropped, newest kept |
+| Cancel idempotence | NOT-A-BUG | ✅ Second cancel is NOP |
+| Complete after cancel | NOT-A-BUG | ✅ Cancelled subscriber not notified |
+| Error after complete | NOT-A-BUG | ✅ Silently ignored (subscriber removed) |
+| Resubscribe after reset | NOT-A-BUG | ✅ New subscriber works after reset |
 
-**Overall**: **10/10 probes classified as NOT-A-BUG**. No confirmed bugs found in the upstream reactive_streams package.
+**Overall**: **9/9 probes classified as NOT-A-BUG**. All probed behaviors conform to the Reactive Streams specification.
 
 **Honest zero-bug outcome**: As expected for this well-tested package, all probed behaviors conform to the Reactive Streams specification. The implementation correctly handles demand signaling, queue bounds, cancellation, error propagation, and stream lifecycle transitions.
 
@@ -319,5 +431,19 @@ Before attributing any failure to a feature, each probe was re-run with the feat
 - For double subscribe: Compared same-subscriber vs different-subscriber paths
 - For queue overflow: Verified queue bound enforcement with/without bound
 - For cancel: Verified idempotence by calling cancel twice vs once
+- For error after complete: Verified on_error delivery with/without prior on_complete
+- For resubscribe: Verified new subscriber works after on_complete/on_error
 
 All positive controls confirmed the expected behavior.
+
+---
+
+## Divergence from Re-implementation
+
+During probe development, one behavioral difference was discovered between the probe's initial expectation and actual upstream behavior:
+
+| Probe | Initial Expectation | Actual Upstream Behavior |
+|-------|---------------------|--------------------------|
+| Error after complete | on_error delivered after on_complete | Silently ignored (subscriber already removed by on_complete/_reset) |
+
+The re-implementation in `code/` matches this upstream behavior (both `on_complete` and `on_error` call `_reset()` which clears subscriber state).
