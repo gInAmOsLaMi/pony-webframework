@@ -22,6 +22,17 @@ cp "$1" "$2.new" && mv "$2.new" "$2"
 setsid nohup "$2" --daemon >> "$LOG" 2>&1 < /dev/null &
 ```
 
+## CI build environment
+
+- The CI/nightly jobs run in the public `ghcr.io/ponylang/ponyc` images
+  (`0.78.2` pinned, `release`, `nightly`). These images are **Alpine**
+  and ship the compiler only.
+- Each job installs the system packages the image lacks: `python3` (to
+  run `test_all.py`) and `openssl-dev` (libssl/libcrypto). Without
+  `openssl-dev` every SSL package BUILD-FAILs at link with
+  `ld.lld: unable to find -lssl/-lcrypto`. This is a genuine build
+  dependency of the framework, not a CI quirk — see CHANGELOG Notes.
+
 ## Versioning
 
 - VERSION file at repo root (single source), tag matches it.

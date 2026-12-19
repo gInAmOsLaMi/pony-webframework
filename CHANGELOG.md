@@ -20,9 +20,19 @@ All notable changes to this project are documented here. The format is based on
 - A build script (`build.sh`) that compiles the examples into `build/`.
 - `pony-new`, a generator that scaffolds a new app with one command
   (`pony-new myapp`), installed with `tools/install.sh`.
+- Producer-driven streaming responses in `webserver`:
+  `RequestHandler.start_streaming_producer` hands an actor
+  `StreamingProducer` to the connection, which pumps chunks through the
+  existing chunked encoder under a counting send window, pauses on TCP
+  backpressure (`throttled`/`unthrottled`), completes on `done`, and
+  aborts by closing the connection on `failed` (a partial stream cannot
+  carry a status line).
 
 ### Notes
 
 - Linux only. The framework uses inotify (hot reload) and the system's OpenSSL
-  and PostgreSQL libraries.
+  and PostgreSQL libraries. Linking the SSL packages (`http`, `webserver`,
+  `webapp`, `webauth`, `websocket`) needs the OpenSSL development files present
+  (`libssl-dev` on Debian/Ubuntu, `openssl-dev` on Alpine); without them the
+  build fails at link with `unable to find -lssl/-lcrypto`.
 - Consumed with `PONYPATH` or `ponyc -p packages`; there is no corral package.
