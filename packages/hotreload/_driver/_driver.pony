@@ -11,8 +11,13 @@ use @hot_reload_mask_all[U32]()
 
 // ASIO event FFI, so the inotify fd is watched for readability without blocking a
 // scheduler thread. Same pattern as the other factory socket drivers.
+// pony_asio_event_create is declared by the fork stdlib
+// (packages/time/timers.pony) with the app pointer
+// removed: (fd, flags, nsec, noisy). Declared here with
+// the matching signature so this package can call it;
+// the inotify_* decls below are ours only and are left
+// untouched.
 use @pony_asio_event_create[AsioEventID](
-  owner: AsioEventNotify,
   fd: U32,
   flags: U32,
   nsec: U64,
@@ -85,7 +90,7 @@ actor Watcher is AsioEventNotify
     // Register a readable ASIO event so _event_notify fires when an event lands.
     // flags = read (1 << 0); noisy = true (level-triggered, so the event keeps
     // firing while events are pending — inotify is level-triggered); nsec = 0.
-    _event = @pony_asio_event_create(this, _inotify_fd.u32(), AsioEvent.read(), U64(0), true)
+    _event = @pony_asio_event_create(_inotify_fd.u32(), AsioEvent.read(), U64(0), true)
     _monitoring = true
     // Drain any events already pending, then wait for more.
     _drain()

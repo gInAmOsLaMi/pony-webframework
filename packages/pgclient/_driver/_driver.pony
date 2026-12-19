@@ -63,8 +63,14 @@ use @strlen[USize](s: Pointer[U8] tag)
 use @memcpy[Pointer[None]](dst: Pointer[None] tag, src: Pointer[None] tag, n: USize)
 
 // ASIO readiness (epoll-backed on Linux)
+// pony_asio_event_create is declared by the fork stdlib
+// (packages/time/timers.pony) with the app pointer
+// removed: (fd, flags, nsec, noisy). Declared here with
+// the matching signature so this package can call it.
+// pony_asio_event_unsubscribe and pony_asio_event_destroy
+// are also stdlib-declared with identical signatures, so
+// their duplicate declarations here are removed.
 use @pony_asio_event_create[AsioEventID](
-  owner: AsioEventNotify,
   fd: U32,
   flags: U32,
   nsec: U64,
@@ -473,7 +479,7 @@ actor PqConnection is AsioEventNotify
       return
     end
     let flags = AsioEvent.read_write()
-    _event = @pony_asio_event_create(this, fd.u32(), flags, U64(0), true)
+    _event = @pony_asio_event_create(fd.u32(), flags, U64(0), true)
     _monitoring = true
 
   // Register the connection socket with Pony ASIO for readiness.
@@ -491,7 +497,7 @@ actor PqConnection is AsioEventNotify
     let flags = if writable then AsioEvent.write() else AsioEvent.read() end
     // noisy=true so the event fires even when the readiness state does not
     // change between polls; matches the runtime's own stdin registration.
-    _event = @pony_asio_event_create(this, fd.u32(), flags, U64(0), true)
+    _event = @pony_asio_event_create(fd.u32(), flags, U64(0), true)
     _monitoring = true
 
   fun ref _stop_monitoring() =>
