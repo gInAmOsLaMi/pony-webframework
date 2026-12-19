@@ -17,9 +17,9 @@ jobs:
     name: Full suite green gate, then publish
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/shared-docker-ci-standard-builder:release
+      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v7.0.1
       - name: Release gate — full suite must be green
         run: python3 .ci-scripts/test_all.py
       - name: Build tool binaries (linux x86-64)
@@ -28,14 +28,19 @@ jobs:
         # plus sibling tools (github-watch) if they move into this repo.
         run: |
           mkdir -p dist
+          # Only packages with a Main actor produce a binary;
+          # libraries fail the link and are skipped by design.
           for pkg in packages/*/; do
             name=$(basename "$pkg")
-            ponyc -Dopenssl_3.0.x --versions=release -o dist "$pkg" 2>/dev/null \
-              && echo "built $name" || echo "skip $name (library or build fail)"
+            grep -rqs 'actor Main' "$pkg" --include='*.pony' || continue
+            ponyc -Dopenssl_3.0.x -o dist "$pkg" \
+              && echo "built $name" || echo "FAIL $name"
           done
       - name: Attach assets to release
-        # TODO: swap for softprops/action-gh-release or gh CLI once
-        # first tag exists; skeleton keeps zero third-party deps today.
+        # gh CLI: GitHub-native, zero third-party actions (CD doctrine).
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ls -la dist/ || true
-          echo "SKELETON: asset upload wired on first real tag"
+          ls -la dist/
+          [ -n "$(ls -A dist 2>/dev/null)" ] || { echo "no binaries to ship"; exit 1; }
+          gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
