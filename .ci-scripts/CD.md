@@ -28,10 +28,12 @@ setsid nohup "$2" --daemon >> "$LOG" 2>&1 < /dev/null &
 - Bump rule: breaking package API = major; new package/gap landed =
   minor; fixes = patch. Phase-3 gaps each land as a minor.
 
-## What is deliberately NOT here yet
+## What is deliberately NOT here
 
-- Cloudsmith/package publishing (ponylang does this for ponyc; we have
-  no consumers yet — add when the framework is public).
-- Docker images (nightly-image pattern) — same trigger: real consumers.
+- Third-party package hosting (Cloudsmith or similar) — no account,
+  no plan (standing order: "wala ta ana"). Distribution = git tags +
+  GitHub Release assets, period.
+- Docker images (nightly-image pattern) — no consumers; revisit only
+  if that ever changes.
 - Auto-deploy to this box from CI (self-hosted runner) — local runs the
   ritual by hand until the framework is release-grade.
