@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
       - name: Mutation-test every package with tests
-        # TODO(Eplok): fold into .ci-scripts/mutate_all.py once the local
+        # TODO: fold into .ci-scripts/mutate_all.py once the local
         # baseline run exists (scores recorded in each package README).
         # Heavy: 3000+ mutants per large package — weekly tier on purpose.
         run: |
@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
       - name: pony-doc over packages
-        # TODO(Eplok): pick backend (mkdocs vs info) once we decide where
+        # TODO: pick backend (mkdocs vs info) once we decide where
         # framework docs publish.
         run: |
           for pkg in packages/*/; do

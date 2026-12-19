@@ -23,7 +23,7 @@ jobs:
       - name: Release gate — full suite must be green
         run: python3 .ci-scripts/test_all.py
       - name: Build tool binaries (linux x86-64)
-        # TODO(Eplok): enumerate real deliverables once Phase-3 lands.
+        # TODO: enumerate real deliverables once Phase-3 lands.
         # Candidates: any packages/ dir with a Main (server binaries),
         # plus sibling tools (github-watch) if they move into this repo.
         run: |
@@ -34,7 +34,7 @@ jobs:
               && echo "built $name" || echo "skip $name (library or build fail)"
           done
       - name: Attach assets to release
-        # TODO(Eplok): swap for softprops/action-gh-release or gh CLI once
+        # TODO: swap for softprops/action-gh-release or gh CLI once
         # first tag exists; skeleton keeps zero third-party deps today.
         run: |
           ls -la dist/ || true
