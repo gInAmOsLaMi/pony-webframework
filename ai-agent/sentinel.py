@@ -72,6 +72,16 @@ def nvidia_key():
     return os.environ.get("NVIDIA_API_KEY", "")
 
 def ask(cfg, prompt):
+    key = nvidia_key()
+    if not key:
+        # no dedicated token file yet -> borrow the CLI's auth (same model,
+        # app-managed credentials). Fallback, not the preferred path.
+        cmd = ["opencode", "run", "-m",
+               cfg.get("model", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
+               "--agent", "general", prompt]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300,
+                           cwd="/tmp/opencode")
+        return r.stdout
     body = {
         "model": cfg.get("model", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
         "messages": [{"role": "user", "content": prompt}],
