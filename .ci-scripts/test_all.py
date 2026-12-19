@@ -66,8 +66,14 @@ def run_one(ponyc, name, pkg_dir):
         test = subprocess.run(
             [binary, '--noprog'], capture_output=True, text=True,
             timeout=RUN_TIMEOUT, cwd=pkg_dir)
-    except subprocess.TimeoutExpired:
-        return 'TIMEOUT', ''
+    except subprocess.TimeoutExpired as e:
+        partial = e.stdout or ''
+        if isinstance(partial, bytes):
+            partial = partial.decode(errors='replace')
+        last = [l.strip() for l in partial.splitlines()
+                if 'Passed' in l or 'FAILED' in l or 'test' in l.lower()][-3:]
+        return 'TIMEOUT', ('no exit in %ds; last progress: %s'
+                           % (RUN_TIMEOUT, ' | '.join(last) or 'NONE — hung before first test'))
     out = test.stdout + test.stderr
     summary = ''
     for line in reversed(out.splitlines()):
