@@ -1,0 +1,48 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '30 2 * * *'   # 02:30 UTC daily
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  drift-check:
+    name: Build against latest ponyc (drift radar)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ponylang/shared-docker-ci-standard-builder:release
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Compiler version
+        run: ponyc --version
+      - name: Full suite on latest
+        # Failures here = upstream drift (e.g. stdlib now declares an FFI
+        # our packages also declare). Triage, don't panic: product
+        # contract is the pinned job in ci.yml.
+        run: python3 .ci-scripts/test_all.py
+        continue-on-error: true
+      - name: Summarize drift
+        if: always()
+        run: echo "Check the step above; red here + green in ci.yml = drift, file it in fleet/queue.md triage"
+
+  full-suite-pinned:
+    name: Full suite (pinned, flake watch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Install ponyup + pinned ponyc
+        run: |
+          sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/ponylang/ponyup/latest-release/ponyup-init.sh)"
+          echo "$HOME/.local/share/ponyup/bin" >> "$GITHUB_PATH"
+          ponyup default 0.78.2 || ponyup default release
+      - name: Run full suite
+        run: python3 .ci-scripts/test_all.py
+        env:
+          PONYC: /home/runner/.local/share/ponyup/bin/ponyc

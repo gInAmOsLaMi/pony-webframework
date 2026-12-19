@@ -41,7 +41,12 @@ def run_one(ponyc, name, pkg_dir):
         [ponyc] + BUILD_FLAGS + ['-p', PACKAGES, '-o', out_dir, pkg_dir],
         capture_output=True, text=True, timeout=RUN_TIMEOUT)
     if build.returncode != 0:
-        tail = (build.stdout + build.stderr).strip().splitlines()[-6:]
+        combined = build.stdout + build.stderr
+        if 'no Main actor found' in combined:
+            # library-shaped package: typecheck completed (the error
+            # comes from the Generating stage) — honest partial gate
+            return 'TYPECHECK-OK', 'no Main actor (library)'
+        tail = combined.strip().splitlines()[-6:]
         return 'BUILD-FAIL', '\n'.join(tail)
     if not has_tests(pkg_dir):
         return 'COMPILE-OK', ''
@@ -51,7 +56,7 @@ def run_one(ponyc, name, pkg_dir):
     try:
         test = subprocess.run(
             [binary, '--noprog'], capture_output=True, text=True,
-            timeout=RUN_TIMEOUT, cwd=REPO_ROOT)
+            timeout=RUN_TIMEOUT, cwd=pkg_dir)
     except subprocess.TimeoutExpired:
         return 'TIMEOUT', ''
     out = test.stdout + test.stderr
@@ -83,7 +88,7 @@ def main():
         if detail:
             line += f'  {detail.splitlines()[-1][:100]}'
         print(line, flush=True)
-        if status != 'PASS' and status != 'COMPILE-OK':
+        if status not in ('PASS', 'COMPILE-OK', 'TYPECHECK-OK'):
             failures += 1
             if detail and status == 'BUILD-FAIL':
                 print(detail, flush=True)
