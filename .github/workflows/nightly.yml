@@ -30,7 +30,7 @@ jobs:
         continue-on-error: true
       - name: Summarize drift
         if: always()
-        run: echo "Check the step above; red here + green in ci.yml = drift, file it in fleet/queue.md triage"
+        run: echo "Check the step above; red here + green in ci.yml = upstream compiler drift; triage before acting"
 
   full-suite-pinned:
     name: Full suite (pinned, flake watch)

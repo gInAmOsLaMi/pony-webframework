@@ -36,11 +36,22 @@ check('http-transitive',
 check('templates-pulls-webui',
       classify(['packages/templates/t.pony']), {'templates', 'webui'})
 
-# any non-package path -> everything (cannot prove safety)
-check('infra-runs-all', classify(['.ci-scripts/test_all.py']), set(PACKAGES))
-check('docs-run-all', classify(['fleet/queue.md']), set(PACKAGES))
-check('mixed-with-infra-runs-all',
-      classify(['packages/http/x.pony', 'README.md']), set(PACKAGES))
+# internal workshop prose -> runs NOTHING (cannot affect builds)
+check('fleet-doc-runs-none', classify(['fleet/queue.md']), set())
+check('internal-pointer-runs-none', classify(['CLAUDE.md']), set())
+check('all-internal-run-none',
+      classify(['fleet/records/peg/README.md', 'SUBAGENTS.md',
+                '.opencode/agent/x.md', 'docs/y.md',
+                'github-watch/main.pony']), set())
+# internal + real package change -> only the package's cone runs
+check('mixed-internal-and-http',
+      classify(['fleet/queue.md', 'packages/http/x.pony']),
+      dependents('http'))
+# build infrastructure -> everything
+check('ci-infra-runs-all', classify(['.ci-scripts/test_all.py']), set(PACKAGES))
+check('workflows-run-all', classify(['.github/workflows/ci.yml']), set(PACKAGES))
+check('mixed-infra-and-internal-runs-all',
+      classify(['fleet/queue.md', '.ci-scripts/x.py']), set(PACKAGES))
 
 # unknown package path segment is not a known suite -> treat as infra
 check('unknown-package-dir-runs-all',
@@ -55,5 +66,5 @@ if failures:
         print('FAIL', f)
     print(f'changed_suites_test: {len(failures)} failure(s)')
     sys.exit(1)
-print(f'changed_suites_test: all {13 + len(PACKAGES)} checks passed')
+print(f'changed_suites_test: all checks passed ({17 + len(PACKAGES)} assertions)')
 sys.exit(0)

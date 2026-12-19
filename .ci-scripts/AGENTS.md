@@ -1,7 +1,7 @@
 # .ci-scripts — pony-webframework
 
 Automation for verification without agents in the loop. Patterns
-adopted from ponylang/ponyc `.ci-scripts` (Dec 19, Eplok's order):
+adopted from ponylang/ponyc `.ci-scripts` (Dec 2026):
 deterministic scripts decide WHAT to verify and RUN the verification;
 agents are invoked only for work that needs judgment.
 
@@ -51,4 +51,4 @@ House compiler (`/home/pony/aslacradio/ponyc-main/build/release/ponyc`)
 for all runs; pinned ponyup 0.78.2 for reproducibility checks cited in
 issues. Build flags: `-Dopenssl_3.0.x` always (http/webserver/websocket
 carry SSL), `--debug` for test builds, plain `-p packages` chains —
-NO Corral, fleet-wide.
+NO Corral, repo-wide.

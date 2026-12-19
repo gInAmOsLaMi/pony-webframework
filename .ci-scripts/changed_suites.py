@@ -2,12 +2,13 @@
 """Classify changed paths into the package suites that must run.
 
 Reads changed paths on stdin (one per line) or from `--diff <git-ref>`
-(git diff --name-only <ref>). Writes `suite <package>=true|false` for
-every package. A package runs when it changed OR when a package it
-depends on changed. Any path outside packages/ (framework infra:
-.ci-scripts, fleet rules that govern builds, workspace config) or an
-EMPTY listing runs EVERY suite — empty means the producer failed, not
-that nothing changed; skipping risks a false green.
+(git diff --name-only <git-ref>). Writes `suite <package>=true|false`
+for every package. A package runs when it changed OR when a package it
+depends on changed. Build-infrastructure changes (.ci-scripts/,
+.github/) run EVERY suite. Workshop/documentation paths (prose that
+cannot affect builds) run NONE. Unknown paths run EVERYTHING — cannot
+prove what they affect; skipping risks a false green. An EMPTY listing
+also runs everything (the producer failed, not "nothing changed").
 
 Dependency graph extracted from `use` lines across packages/ on
 2026-12-19; keep in sync when packages add cross-package uses
@@ -49,23 +50,53 @@ def dependents(pkg):
     return out
 
 
+def internal_docs(path):
+    """Workshop/documentation/sibling-tool paths that cannot affect
+    package builds. Changes confined to these run NO suites: prose is
+    prose, and sibling tools (github-watch) carry their own separate
+    verification — the framework CI never spoke for them."""
+    parts = path.split('/')
+    if parts[0] in ('fleet', 'docs', '.opencode', 'github-watch'):
+        return True
+    if path in ('SUBAGENTS.md', 'CLAUDE.md', 'AGENTS.md', 'README.md'):
+        return True
+    return False
+
+
+def build_infra(path):
+    """Paths that can affect EVERY package build/test outcome."""
+    parts = path.split('/')
+    return parts[0] in ('.ci-scripts', '.github')
+
+
 def classify(paths):
     """paths (list of str) -> set of packages that must run."""
     if not paths:
         return set(PACKAGES)
     needed = set()
+    saw_real = False
+    saw_any = False
     for path in paths:
         path = path.strip()
         if not path:
             continue
+        saw_any = True
         parts = path.split('/')
         if parts[0] == 'packages' and len(parts) > 1 and parts[1] in PACKAGES:
             needed |= dependents(parts[1])
-        else:
-            # infra/config/docs change: cannot prove which suites are
-            # unaffected -> run everything (false-green rule)
+            saw_real = True
+        elif internal_docs(path):
+            continue
+        elif build_infra(path):
             return set(PACKAGES)
-    return needed or set(PACKAGES)
+        else:
+            # unknown path: cannot prove which suites are unaffected
+            # -> run everything (false-green rule)
+            return set(PACKAGES)
+    if not saw_any:
+        # blank-only listing = producer failed, not "nothing changed"
+        return set(PACKAGES)
+    return needed if saw_real else set()
 
 
 def main(argv):

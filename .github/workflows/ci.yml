@@ -3,7 +3,17 @@ name: CI
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'packages/**'
+      - 'examples/**'
+      - '.ci-scripts/**'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths:
+      - 'packages/**'
+      - 'examples/**'
+      - '.ci-scripts/**'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 concurrency:
