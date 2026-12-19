@@ -55,15 +55,26 @@ RUN cmake -DJOBS=${JOBS} -P lib/build-libs.cmake
 RUN cmake --preset release \
     && cmake --build --preset release -j ${JOBS}
 
-# 3. Install compiler + tools. Source build drops them flat in build/release/.
-RUN install -m 0755 build/release/ponyc            /usr/local/bin/ponyc \
-    && install -m 0755 build/release/pony-lsp        /usr/local/bin/pony-lsp \
-    && install -m 0755 build/release/pony-lint       /usr/local/bin/pony-lint \
-    && install -m 0755 build/release/pony-mutate     /usr/local/bin/pony-mutate \
-    && install -m 0755 build/release/pony-doc        /usr/local/bin/pony-doc \
-    && install -m 0755 build/release/pony-dep        /usr/local/bin/pony-dep \
-    && install -m 0755 build/release/pony-agent-server /usr/local/bin/pony-agent-server \
-    && ponyc --version
+# 3. Put the toolchain on PATH via SYMLINKS, not copies. ponyc resolves its
+#    stdlib at <real-binary-dir>/../packages and shells out to ponylink +
+#    ponyc-compiler beside itself. Copying `ponyc` alone to /usr/local/bin
+#    orphans it from ../packages and those helpers -> compiles fail. Symlinking
+#    keeps /proc/self/exe resolving into build/release/, so the whole tree
+#    (packages/, lib/, helpers) stays reachable.
+RUN for b in ponyc ponyc-compiler ponylink \
+             pony-lsp pony-lint pony-mutate pony-doc pony-dep pony-agent-server; do \
+        ln -sf /src/ponyc/build/release/$b /usr/local/bin/$b; \
+    done
 
-ENV PATH="/usr/local/bin:${PATH}"
+# Image gate: a REAL compile + run. `ponyc --version` passes even on a toolchain
+# missing ponylink/packages, so it would let a broken image ship as "latest".
+# A successful compile proves the tree is complete and correctly rooted.
+RUN mkdir -p /tmp/smoke \
+    && printf 'actor Main\n  new create(env: Env) => env.out.print("toolchain-ok")\n' \
+         > /tmp/smoke/main.pony \
+    && cd /tmp/smoke \
+    && (ponyc -o . . && ./smoke && echo "toolchain smoke compile OK") \
+       || { echo "TOOLCHAIN SMOKE FAILED"; find /src/ponyc/build/release -maxdepth 1 \
+             \( -name 'ponyc*' -o -name 'ponylink' \) 2>/dev/null; exit 1; }
+
 WORKDIR /src
