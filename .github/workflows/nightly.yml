@@ -13,58 +13,17 @@ permissions:
   contents: read
 
 jobs:
-  drift-check:
-    name: Build against nightly ponyc (drift radar)
+  flake-watch:
+    name: Full suite (our toolchain, flake watch)
     runs-on: ubuntu-latest
     container:
-      # INSTALL_DOCKER.md pattern: ghcr.io/ponylang/ponyc:nightly is the
-      # most recent build of ponyc main — tomorrow's compiler, today.
-      image: ghcr.io/ponylang/ponyc:nightly
+      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
     steps:
-      - uses: actions/checkout@v6.0.2
-      - name: Ensure build deps
-        # Alpine ponyc image: compiler only — add python + openssl-dev.
-        run: |
-          if command -v apk >/dev/null 2>&1; then
-            apk add --no-cache python3 openssl-dev postgresql-dev
-          elif command -v apt-get >/dev/null 2>&1; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends \
-              python3 libssl-dev libpq-dev
-          else
-            echo "no supported package manager in image"
-            exit 1
-          fi
+      - uses: actions/checkout@v7.0.1
       - name: Compiler version
         run: ponyc --version
-      - name: Full suite on latest
-        # Failures here = upstream drift (e.g. stdlib now declares an FFI
-        # our packages also declare). Triage, don't panic: product
-        # contract is the pinned job in ci.yml.
-        run: python3 .ci-scripts/test_all.py
-        continue-on-error: true
-      - name: Summarize drift
-        if: always()
-        run: echo "Check the step above; red here + green in ci.yml = upstream compiler drift; triage before acting"
-
-  full-suite-pinned:
-    name: Full suite (pinned, flake watch)
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/ponylang/ponyc:0.78.2
-    steps:
-      - uses: actions/checkout@v6.0.2
-      - name: Ensure build deps
-        run: |
-          if command -v apk >/dev/null 2>&1; then
-            apk add --no-cache python3 openssl-dev postgresql-dev
-          elif command -v apt-get >/dev/null 2>&1; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends \
-              python3 libssl-dev libpq-dev
-          else
-            echo "no supported package manager in image"
-            exit 1
-          fi
       - name: Run full suite
+        # Repeated runs on the fixed toolchain surface flaky tests;
+        # upstream compiler drift is checked by ci.yml's soft job and
+        # by scheduled toolchain rebuilds (toolchain-image.yml).
         run: python3 .ci-scripts/test_all.py

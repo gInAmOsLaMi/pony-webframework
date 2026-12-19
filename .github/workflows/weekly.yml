@@ -17,9 +17,9 @@ jobs:
     name: pony-mutate across packages
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/shared-docker-ci-standard-builder:release
+      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v7.0.1
       - name: Mutation-test every package with tests
         # TODO: fold into .ci-scripts/mutate_all.py once the local
         # baseline run exists (scores recorded in each package README).
@@ -39,9 +39,9 @@ jobs:
     name: Documentation build check
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/shared-docker-ci-standard-builder:release
+      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v7.0.1
       - name: pony-doc over packages
         # TODO: pick backend (mkdocs vs info) once we decide where
         # framework docs publish.

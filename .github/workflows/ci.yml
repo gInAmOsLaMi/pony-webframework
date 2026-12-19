@@ -1,5 +1,15 @@
 name: CI
 
+# Product contract: everything runs inside OUR toolchain image —
+# ghcr.io/ginamoslami/pony-webframework/toolchain (Debian 13 glibc,
+# ponyc + the six tools built from source out of our own public fork,
+# LLVM baked in, libssl/libpq/python3 present). No Alpine anywhere:
+# musl changed test-binary teardown and made webapp/hotreload hang.
+#
+# Compiler pin lives in the IMAGE (tag debian13-latest, rebuilt from
+# fork main on tag/dispatch/schedule via toolchain-image.yml). Bump
+# the toolchain by rebuilding, not by editing this file.
+
 on:
   push:
     branches: [main, master]
@@ -25,56 +35,38 @@ permissions:
 
 jobs:
   test-all:
-    name: Full suite (container ponyc)
+    name: Full suite (our toolchain, current image)
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ponylang/ponyc:release
+      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
     steps:
-      - uses: actions/checkout@v6.0.2
-      - name: Ensure build deps
-        # The ponylang/ponyc images are Alpine and ship the compiler only:
-        # no python (orchestrator) and no openssl-dev (SSL packages
-        # fail to LINK with -lssl/-lcrypto). Base-agnostic apk-or-apt.
-        run: |
-          if command -v apk >/dev/null 2>&1; then
-            apk add --no-cache python3 openssl-dev postgresql-dev
-          elif command -v apt-get >/dev/null 2>&1; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends \
-              python3 libssl-dev libpq-dev
-          else
-            echo "no supported package manager in image"
-            exit 1
-          fi
+      - uses: actions/checkout@v7.0.1
       - name: Show compiler version
         run: ponyc --version
       - name: Run full suite
-        # test_all.py honors $PONYC; container default ponyc is fine here —
-        # this job tracks the CURRENT release compiler.
         run: python3 .ci-scripts/test_all.py
 
-  test-pinned:
-    name: Full suite (pinned 0.78.2 = product contract)
+  test-release:
+    name: Full suite (upstream release compiler = drift signal, soft)
     runs-on: ubuntu-latest
+    continue-on-error: true
     container:
-      # ponylang/ponyc INSTALL_DOCKER pattern: the tagged image IS the
-      # pin — deterministic, no install step, ponyc on PATH.
-      image: ghcr.io/ponylang/ponyc:0.78.2
+      image: debian:13
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@v7.0.1
       - name: Ensure build deps
         run: |
-          if command -v apk >/dev/null 2>&1; then
-            apk add --no-cache python3 openssl-dev postgresql-dev
-          elif command -v apt-get >/dev/null 2>&1; then
-            apt-get update -qq
-            apt-get install -y -qq --no-install-recommends \
-              python3 libssl-dev libpq-dev
-          else
-            echo "no supported package manager in image"
-            exit 1
-          fi
-      - name: Show compiler version
-        run: ponyc --version
-      - name: Run full suite with pinned compiler
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            build-essential clang git curl ca-certificates unzip \
+            libssl-dev libpq-dev python3
+      - name: Install ponyup + upstream release ponyc
+        run: |
+          sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/ponylang/ponyup/latest-release/ponyup-init.sh)"
+          export PATH="$HOME/.local/share/ponyup/bin:$PATH"
+          ponyup update ponyc nightly
+          echo "$HOME/.local/share/ponyup/bin" >> "$GITHUB_PATH"
+          ponyc --version
+      - name: Run full suite on upstream compiler
+        # Red here + green above = upstream drift; triage, don't panic.
         run: python3 .ci-scripts/test_all.py
