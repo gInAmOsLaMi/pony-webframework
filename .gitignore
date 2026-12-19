@@ -16,3 +16,6 @@ build/
 reversed-engineered/*/build*/
 reversed-engineered/*/_build_pkgs/
 reversed-engineered/*/testbin/
+/AGENTS.md
+/SUBAGENTS.md
+/PR-8029-REPLY-DRAFT.md
