@@ -1,3 +1,3 @@
 interface Subscription
-  be request(n: U64)
-  be cancel()
+  fun ref request(n: U64)
+  fun ref cancel()

@@ -4,9 +4,9 @@ interface SubscriberManager[A: Any #share]
   fun queue_bound(): U64
   fun queue_size(): U64
   fun subscriber_count(): U64
-  be publish(a: A)
-  be on_complete()
-  be on_error(e: ReactiveError)
-  be on_subscribe(sub: Subscriber[A])
-  be on_request(sub: Subscriber[A], n: U64)
-  be on_cancel(sub: Subscriber[A])
+  fun ref publish(a: A)
+  fun ref on_complete()
+  fun ref on_error(e: ReactiveError)
+  fun ref on_subscribe(sub: Subscriber[A])
+  fun ref on_request(sub: Subscriber[A], n: U64)
+  fun ref on_cancel(sub: Subscriber[A])
