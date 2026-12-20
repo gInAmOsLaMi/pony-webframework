@@ -179,12 +179,100 @@ def dispatch(repo_full, repo_dir, mission, cfg):
     if key:
         env["NVIDIA_API_KEY"] = key
     log(f"DISPATCH -> {repo_full}: {mission[:90]}")
+    roster_add(repo_full, mission)
     subprocess.Popen(cmd, cwd=repo_dir, env=env,
                      stdout=open(os.path.join(os.path.dirname(LOGF),
                           "dispatch.log"), "a"),
                      stderr=subprocess.STDOUT)
 
+# --- fleetdeck command channel (contract v1, locked Dec 20) ---------------
+# Cmd files: <STATE_DIR>/cmd/<epoch_secs>-<verb>.cmd, empty payload.
+# Verbs v1: pause | resume | sweep. Consumed in filename order (FIFO),
+# always moved to cmd/done/ after processing; bad names are quarantined
+# there with a log line. PAUSED flag = ~/.local/share/fleet-sentinel/PAUSED.
+
+CMD_DIR = os.path.join(os.path.dirname(LOGF), "cmd")
+DONE_DIR = os.path.join(CMD_DIR, "done")
+PAUSED = os.path.join(os.path.dirname(LOGF), "PAUSED")
+CMD_RE = re.compile(r"^(\d+)-([a-z]+)\.cmd$")
+
+def pending_cmds():
+    try:
+        return sorted(f for f in os.listdir(CMD_DIR) if f.endswith(".cmd"))
+    except OSError:
+        return []
+
+def process_cmds():
+    """Apply the cmd-file queue. Returns True if a 'sweep' was requested."""
+    force = False
+    for name in pending_cmds():
+        path = os.path.join(CMD_DIR, name)
+        m = CMD_RE.match(name)
+        if m and m.group(2) in ("pause", "resume", "sweep"):
+            verb = m.group(2)
+            if verb == "pause":
+                open(PAUSED, "a").close()
+                log("cmd pause -> PAUSED set")
+            elif verb == "resume":
+                if os.path.exists(PAUSED):
+                    os.remove(PAUSED)
+                    log("cmd resume -> PAUSED cleared")
+                else:
+                    log("cmd resume (not paused)")
+            else:
+                force = True
+                log("cmd sweep -> immediate sweep")
+        else:
+            log(f"cmd rejected (bad name): {name}")
+        os.makedirs(DONE_DIR, exist_ok=True)
+        try:
+            os.replace(path, os.path.join(DONE_DIR, name))
+        except OSError as e:
+            log(f"cmd move failed: {name}: {e}")
+    return force
+
+def wait_or_cmd(interval):
+    """Sleep up to interval, waking early when cmd files appear."""
+    elapsed = 0
+    while elapsed < interval:
+        time.sleep(min(5, interval - elapsed))
+        elapsed += 5
+        if pending_cmds():
+            return True
+    return False
+
+# --- rider roster (fleetdeck RIDERS/QUEUE panel, schema v1) ---------------
+# Orchestrator writes state.json on dispatch events; deck reads it.
+
+ROSTER = os.path.expanduser("~/.local/share/fleet-rider/state.json")
+
+def roster_add(repo_full, mission):
+    """Record a dispatched rider. Idempotent on run-id keys."""
+    rid = f"sentinel-{int(time.time())}"
+    try:
+        st = json.load(open(ROSTER))
+    except (OSError, ValueError):
+        st = {"version": 1, "budget": {"riders_today": 0, "limit": 2,
+                                       "resets_utc": "00:00"}, "roster": []}
+    st["roster"].append({
+        "id": rid, "mission": mission[:120], "repo": repo_full,
+        "status": "running", "model": "nvidia",
+        "dispatched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                        time.gmtime()),
+        "branch": "sentinel/<short>",
+        "note": "dispatched by sentinel (unattended)"})
+    st["roster"] = st["roster"][-20:]  # bounded history
+    st["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    os.makedirs(os.path.dirname(ROSTER), exist_ok=True)
+    tmp = ROSTER + ".tmp"
+    json.dump(st, open(tmp, "w"), indent=2)
+    os.replace(tmp, ROSTER)
+    log(f"roster += {rid} ({repo_full})")
+
 def sweep(cfg, st):
+    if os.path.exists(PAUSED):
+        log("sweep skipped (PAUSED)")
+        return
     token = gh_token()
     allow = set(cfg.get("dispatch_allow_classes",
                         ["dependency-missing", "ffi-drift"]))
@@ -233,13 +321,14 @@ def main():
     st.setdefault("handled", {})
     st.setdefault("last_run_seen", {})
     while True:
+        process_cmds()  # 'sweep' verb = wake early; sweep below runs anyway
         try:
             sweep(cfg, st)
         except Exception as e:  # never die; log and keep the loop
             log(f"sweep error: {e}")
         if not daemon:
             break
-        time.sleep(interval)
+        wait_or_cmd(interval)
 
 if __name__ == "__main__":
     main()
