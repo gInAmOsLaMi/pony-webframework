@@ -22,7 +22,7 @@ INSTALL_NAME="pony-new"
 
 # Check for ponyc.
 if ! command -v ponyc >/dev/null 2>&1; then
-  echo "error: ponyc not found. Install it from https://github.com/ponylang/ponyc" >&2
+  echo "error: ponyc not found. Install it from https://github.com/gInAmOsLaMi/ponyc" >&2
   echo "       (the framework needs ponyc 0.78.0 or later)" >&2
   exit 1
 fi
