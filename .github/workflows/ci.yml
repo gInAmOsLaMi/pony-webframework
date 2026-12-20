@@ -62,7 +62,7 @@ jobs:
             libssl-dev libpq-dev python3
       - name: Install ponyup + upstream release ponyc
         run: |
-          sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/ponylang/ponyup/latest-release/ponyup-init.sh)"
+          sh -c "$(curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/gInAmOsLaMi/ponyup/refs/heads/main/ponyup-init.sh)"
           export PATH="$HOME/.local/share/ponyup/bin:$PATH"
           ponyup update ponyc nightly
           echo "$HOME/.local/share/ponyup/bin" >> "$GITHUB_PATH"
