@@ -175,6 +175,43 @@ def reap(st, running):
             code = int(open(exitf).read().strip())
         except (OSError, ValueError):
             pass
+        # Transient-failure retry: infrastructure flake (ECONNRESET) or a
+        # downed model must not consume the mission. Requeue up to 3 tries,
+        # rotating to the next fallback model on Model-unavailable deaths.
+        logf = os.path.join(LOGS, rid + ".log")
+        transient = False
+        try:
+            with open(logf, "rb") as lf:
+                lf.seek(max(0, lf.seek(0, 2) - 4096))
+                tailtxt = lf.read().decode(errors="replace")
+            transient = ("ECONNRESET" in tailtxt or "socket connection was closed"
+                         in tailtxt or "Model unavailable" in tailtxt
+                         or "overloaded" in tailtxt.lower())
+        except OSError:
+            pass
+        attf = os.path.join(LOGS, rid + ".attempts")
+        try:
+            attempts = int(open(attf).read().strip())
+        except (OSError, ValueError):
+            attempts = 1
+        if transient and attempts < 3:
+            open(attf, "w").write(str(attempts + 1))
+            src0 = os.path.join(DONE, rid + ".mission")
+            srcq = os.path.join(QUEUE, rid + ".mission")
+            if not os.path.exists(srcq):
+                if os.path.exists(src0):
+                    os.replace(src0, srcq)
+                else:
+                    log(f"REQUEUE {rid}: mission file gone, cannot retry")
+            for r in st["roster"]:
+                if r["id"] == rid and r["status"] == "running":
+                    r["status"] = "queued"
+                    r["note"] = f"retry {attempts + 1}/3 after transient failure"
+            st["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            log(f"REQUEUE {rid} (transient failure, attempt {attempts + 1}/3)")
+            del running[rid]
+            save_state(st)
+            return
         new_status = "delivered" if code in (0, None) else "failed"
         for r in st["roster"]:
             if r["id"] == rid and r["status"] == "running":
