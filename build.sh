@@ -29,7 +29,7 @@ export PONYPATH="$PACKAGES"
 
 # --- Check for ponyc ---
 if ! command -v ponyc >/dev/null 2>&1; then
-  echo "error: ponyc not found. Install it from https://github.com/ponylang/ponyc" >&2
+  echo "error: ponyc not found. Install it from https://github.com/gInAmOs/ponyc" >&2
   exit 1
 fi
 
