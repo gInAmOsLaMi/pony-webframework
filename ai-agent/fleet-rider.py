@@ -158,9 +158,17 @@ def add_roster(st, rid, cwd, agent, prompt, pid):
 def pid_alive(pid):
     try:
         os.kill(pid, 0)
-        return True
     except OSError:
         return False
+    # Zombie check: os.kill succeeds on defunct processes. A rider that died
+    # on a transport error can linger as <defunct> for hours (proven: the
+    # Dec-20 teardown rider sat Zs for 15h and blocked its own requeue).
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            state = f.read().rsplit(")", 1)[1].split()[0]
+        return state != "Z"
+    except OSError:
+        return True
 
 
 def reap(st, running):
