@@ -22,6 +22,7 @@ use @pony_asio_event_create[AsioEventID](
   flags: U32,
   nsec: U64,
   noisy: Bool)
+use @pony_asio_event_unsubscribe[None](event: AsioEventID)
 use @pony_asio_event_destroy[None](event: AsioEventID)
 
 // The size of the buffer read() uses for one inotify read call. inotify events
@@ -97,6 +98,10 @@ actor Watcher is AsioEventNotify
 
   be _event_notify(event: AsioEventID, flags: U32, arg: U32) =>
     if AsioEvent.disposable(flags) then
+      // Unsubscribe before destroy: the runtime only frees an event after it
+      // was unsubscribed and its last notification received. The call is a
+      // no-op for an event that is already unsubscribed, which this one is.
+      @pony_asio_event_unsubscribe(event)
       @pony_asio_event_destroy(event)
     elseif (_event is event) and AsioEvent.readable(flags) then
       _drain()
@@ -183,7 +188,12 @@ actor Watcher is AsioEventNotify
     _closed = true
     if _monitoring then
       _monitoring = false
-      @pony_asio_event_destroy(_event)
+      // Unsubscribe, don't destroy: the runtime frees an event only after its
+      // owner receives the event's last notification, which arrives at
+      // _event_notify as a disposable flag and destroys the event there.
+      // Destroying earlier is a no-op, and a leaked noisy event keeps the
+      // process from ever exiting.
+      @pony_asio_event_unsubscribe(_event)
     end
     if _inotify_fd >= 0 then
       if _wd >= 0 then
