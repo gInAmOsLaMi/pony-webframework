@@ -72,7 +72,7 @@ actor \nodoc\ _EchoServer is AcceptCallback
 
   fun ref _echo_once() =>
     match _client
-    | let c: UnixSocket tag => c.recv_data(64, _EchoRecvCb(_h, c))
+    | let c: UnixSocket tag => c.recv_data(64, _EchoRecvCb(_h, c, this))
     | None => None
     end
 
@@ -105,14 +105,19 @@ actor \nodoc\ _EchoCoordinator
 actor \nodoc\ _EchoRecvCb is RecvCallback
   let _h: TestHelper
   let _client: UnixSocket tag
-  new create(h: TestHelper, c: UnixSocket tag) =>
+  let _server: _EchoServer
+  new create(h: TestHelper, c: UnixSocket tag, s: _EchoServer) =>
     _h = h
     _client = c
+    _server = s
   be apply(data: Array[U8] iso, result: I64) =>
     if result > 0 then
       // Echo it back to the client.
-      _client.send_data(consume data, _EchoSendCb(_h, _client))
+      _client.send_data(consume data, _EchoSendCb(_h, _client, _server))
     else
+      // Tear the listener down before failing: a test that ends with a live
+      // event never lets the process exit, masking the failure as a hang.
+      _server.stop()
       _h.assert_true(false, "server recv failed: " + result.string())
       _h.complete(false)
     end
@@ -120,13 +125,17 @@ actor \nodoc\ _EchoRecvCb is RecvCallback
 actor \nodoc\ _EchoSendCb is I64Callback
   let _h: TestHelper
   let _client: UnixSocket tag
-  new create(h: TestHelper, c: UnixSocket tag) =>
+  let _server: _EchoServer
+  new create(h: TestHelper, c: UnixSocket tag, s: _EchoServer) =>
     _h = h
     _client = c
+    _server = s
   be apply(value: I64) =>
-    // Echo sent. Now read the echoed bytes back on the client side, handled by
-    // the client's recv callback. Nothing more to do here.
-    None
+    // Echo sent; the client reads it back through its own recv callback. The
+    // one client is done with the server, so close the listener. A listener
+    // left subscribed keeps a noisy ASIO event registered, and the runtime
+    // will not exit the process while one is live.
+    _server.stop()
 
 // Client side: connect, send "ping", then recv the echo and verify.
 actor \nodoc\ _EchoClient is BoolCallback

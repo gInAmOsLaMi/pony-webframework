@@ -441,6 +441,10 @@ actor PqConnection is AsioEventNotify
   // ASIO event callback. Drives the connect or query state machine.
   be _event_notify(event: AsioEventID, flags: U32, arg: U32) =>
     if AsioEvent.disposable(flags) then
+      // Unsubscribe before destroy: the runtime only frees an event after it
+      // was unsubscribed and its last notification received. The call is a
+      // no-op for an event that is already unsubscribed, which this one is.
+      @pony_asio_event_unsubscribe(event)
       @pony_asio_event_destroy(event)
     elseif (_event is event) and AsioEvent.errored(flags) then
       _stop_monitoring()
