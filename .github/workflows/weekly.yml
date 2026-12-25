@@ -17,7 +17,7 @@ jobs:
     name: pony-mutate across packages
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
+      image: ghcr.io/gInAmOsLaMi/pony-webframework/toolchain:debian13-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Mutation-test every package with tests
@@ -39,7 +39,7 @@ jobs:
     name: Documentation build check
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/ginamoslami/pony-webframework/toolchain:debian13-latest
+      image: ghcr.io/gInAmOsLaMi/pony-webframework/toolchain:debian13-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - name: pony-doc over packages
