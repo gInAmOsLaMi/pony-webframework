@@ -48,7 +48,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           # ghcr paths are lowercase.
-          images: ghcr.io/gInAmOsLaMi/pony-webframework/toolchain
+          images: ghcr.io/ginamoslami/pony-webframework/toolchain
           tags: |
             type=raw,value=debian13-latest
             type=sha,prefix=debian13-,format=short
